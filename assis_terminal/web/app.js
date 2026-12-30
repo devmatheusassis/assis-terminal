@@ -91,7 +91,8 @@ function strip() {
   el.className = c;
   if (el.kind != c + i + extra + t.id) {
     el.kind = c + i + extra + t.id;
-    el.innerHTML = `<button class="st"><span class="ico">${ic(i, 21)}</span><span class="tx"><b></b><span class="c mono"></span></span></button>${extra}<button class="ib" data-f aria-label="Buscar no terminal" title="Buscar (Ctrl+Shift+F)">${ic('search')}</button><button class="ib" data-x aria-label="Copiar texto do terminal" title="Copiar texto">${ic('text')}</button>`;
+    el.innerHTML = `<button class="st"><span class="ico">${ic(i, 21)}</span><span class="tx"><b></b><span class="c mono"></span></span></button>${extra}<button class="ib" data-f aria-label="Buscar no terminal" title="Buscar (Ctrl+Shift+F)">${ic('search')}</button><button class="ib" data-x aria-label="Copiar texto do terminal" title="Copiar texto">${ic('text')}</button><button class="ib" data-aa aria-label="Tamanhos" title="Tamanhos"><b class="aa">Aa</b></button>`;
+    $('[data-aa]', el).onclick = sizeSheet;
     $('.st', el).onclick = () => { const x = T(), id = x?.run?.id || x?.last?.id; if (id) runSheet(id) };
     $('[data-f]', el).onclick = () => find($('#find').hidden);
     $('[data-x]', el).onclick = () => textSheet(T());
@@ -148,7 +149,7 @@ async function connect(host, extra = {}) {
   const h = S.hosts.find(x => x.id == host), name = h ? h.name : 'Home Assistant';
   go('term'); toast('Conectando em ' + name + '…');
   try {
-    const m = T()?.x, i = await api('POST', 'sessions', {host, cols: m?.cols, rows: m?.rows, ...extra});
+    const m = T()?.x, i = await api('POST', 'sessions', {host, cols: m?.cols || Math.floor(($('#terms').clientWidth - 24) / (fontSize() * .6)), rows: m?.rows, ...extra});
     $('#toast').classList.remove('on');
     pick(add(i).id); return T();
   } catch (e) {
@@ -457,10 +458,34 @@ async function requestSettings(el) {
   };
 }
 
+// ---------- tamanhos, guardados em cada aparelho ----------
+const SIZES = [['font', 'Letra do terminal', 'No celular, também dá para beliscar o terminal', 1, 6, 26], ['ui', 'Botões e barras', 'Abas, teclas, linha de comando e menu', 5, 60, 130], ['pg', 'Telas e janelas', 'Conexões, Execuções, Comandos e Ajustes', 5, 60, 130]];
+const sizeOf = k => k == 'font' ? fontSize() : local.get(k, 0) || (k == 'ui' ? 80 : 90);
+function applySizes() {
+  const s = document.documentElement.style;
+  s.setProperty('--ui', sizeOf('ui') / 100); s.setProperty('--pg', sizeOf('pg') / 100); s.setProperty('--tf', fontSize() + 'px');
+  for (const t of terms.values()) t.style();
+}
+const sizeRows = () => SIZES.map(([k, b, t]) => `<div class="set"><div class="tx"><b>${b}</b><small>${t}</small></div><button class="ib step" data-z="${k}" data-d="-1" aria-label="Diminuir: ${b}">−</button><b class="val" data-val="${k}" aria-live="polite"></b><button class="ib step" data-z="${k}" data-d="1" aria-label="Aumentar: ${b}">+</button></div>`).join('');
+function bindSizes(el) {
+  const draw = () => SIZES.forEach(([k,,,, lo, hi]) => {
+    const v = sizeOf(k); $(`[data-val=${k}]`, el).textContent = k == 'font' ? String(v).replace('.', ',') : v + '%';
+    $(`[data-z=${k}][data-d="-1"]`, el).disabled = v <= lo; $(`[data-z=${k}][data-d="1"]`, el).disabled = v >= hi;
+  });
+  $$('[data-z]', el).forEach(b => b.onclick = () => { const [k,,, st, lo, hi] = SIZES.find(x => x[0] == b.dataset.z); local.set(k, Math.min(hi, Math.max(lo, sizeOf(k) + st * b.dataset.d))); applySizes(); draw() });
+  draw();
+}
+function sizeSheet() {
+  const s = sheet('Tamanhos', `<div>${sizeRows()}</div>`, '<button class="b grow" data-def>Voltar ao padrão</button><button class="b pri grow" data-ok>Pronto</button>');
+  s.closest('.back')?.classList.add('clear'); // deixa ver o terminal mudando
+  bindSizes(s); $('[data-ok]', s).onclick = () => s.close();
+  $('[data-def]', s).onclick = () => { for (const [k] of SIZES) local.set(k, 0); applySizes(); bindSizes(s) };
+}
+
 // ---------- ajustes ----------
 function theme() {
   document.documentElement.dataset.theme = S.settings.theme || 'grafite';
-  for (const t of terms.values()) t.style();
+  applySizes();
 }
 async function put(d) { try { S.settings = await api('POST', 'settings', d) } catch (e) { fail(e) } }
 function vSet() {
@@ -468,18 +493,17 @@ function vSet() {
   const row = (b, t, c) => `<div class="set"><div class="tx"><b>${b}</b><small>${t}</small></div>${c}</div>`, sw = (k, v, l) => `<button class="sw" role="switch" data-w="${k}" aria-checked="${v}" aria-label="${l}"></button>`;
   p.innerHTML = `<div class="wrap"><div class="top"><h1>Ajustes</h1></div>
     <div class="themes">${[['grafite', 'Grafite'], ['preto', 'Preto'], ['floresta', 'Floresta'], ['claro', 'Claro']].map(([k, n]) => `<button data-theme="${k}" class="${s.theme == k ? 'on' : ''}" aria-pressed="${s.theme == k}"><b class="k-cmd">ls</b> <i class="k-opt" style="font-style:normal">-la</i> <i class="k-str" style="font-style:normal">"texto"</i><span>${n}</span></button>`).join('')}</div>
-    <div class="sec">Neste aparelho</div><div>${row('Tamanho da letra', 'No celular, belisque o terminal para mudar', `<button class="ib" data-f="-1" aria-label="Diminuir letra">A−</button><b data-fs style="min-width:32px;text-align:center"></b><button class="ib" data-f="1" aria-label="Aumentar letra">A+</button>`)}
+    <div class="sec">Neste aparelho</div><div>${sizeRows()}
       ${row('Linha de comando separada', 'Campo próprio para escrever, com sugestões e correção antes de enviar', sel('compose', local.get('compose', 'auto'), [['auto', 'Só no toque'], ['sim', 'Sempre'], ['nao', 'Nunca']], 'l'))}${row('Vibrar', 'Quando um comando dá erro ou demora para terminar', sw('vibrate', local.get('vibrate', true), 'Vibrar'))}</div>
-    <div class="sec">Terminal do Home Assistant</div><div>${row('Shell', 'O zsh colore enquanto você digita e sugere o que já usou. Vale para novas sessões', sel('shell', s.shell, [['zsh', 'zsh'], ['bash', 'bash']]))}${row('Encerrar sessões paradas', 'Sem uso e sem comando rodando', sel('idle_hours', s.idle_hours, [[1, '1 hora'], [6, '6 horas'], [24, '1 dia'], [168, '7 dias']]))}</div>
+    <div class="sec">Terminal do Home Assistant</div><div>${row('Shell', 'O zsh colore enquanto você digita e sugere o que já usou. Vale para novas sessões', sel('shell', s.shell, [['zsh', 'zsh'], ['bash', 'bash']]))}${row('Tela inicial', 'IP, endereços, versões e disco ao abrir uma sessão', sw('welcome', s.welcome, 'Tela inicial'))}${row('Encerrar sessões paradas', 'Sem uso e sem comando rodando', sel('idle_hours', s.idle_hours, [[1, '1 hora'], [6, '6 horas'], [24, '1 dia'], [168, '7 dias']]))}</div>
     <div class="sec">Histórico de execuções</div><div>${row('Guardar a saída', 'Desligado, fica só o comando e o resultado', sw('save_output', s.save_output, 'Guardar a saída'))}${row('Manter por', 'Até 5.000 execuções', sel('days', s.days, [[1, '1 dia'], [7, '7 dias'], [30, '30 dias'], [90, '90 dias']]))}${row('Apagar tudo', 'Remove os comandos e as saídas guardadas', '<button class="b dan" data-wipe>Apagar</button>')}</div>
     <p class="note" style="margin:14px 4px">Comece o comando com um espaço para ele não ir para o histórico, por exemplo quando tiver uma senha.</p>
     <div class="sec">Pedidos remotos</div><div id="rq"></div>
     <div class="sec">Atalhos no computador</div><p class="note" style="margin:0 4px">Ctrl+C copia quando há texto selecionado e interrompe quando não há. Ctrl+V cola. Ctrl+Shift+F busca.</p>
     <p class="note" style="margin:22px 4px">Assis Terminal ${esc(S.version)}</p></div>`;
   requestSettings($('#rq', p));
-  const fs = () => { $('[data-fs]', p).textContent = String(fontSize()).replace('.', ',') }; fs();
+  bindSizes(p);
   $$('.themes button', p).forEach(b => b.onclick = async () => { await put({theme: b.dataset.theme}); theme(); vSet() });
-  $$('[data-f]', p).forEach(b => b.onclick = () => { local.set('font', Math.min(26, Math.max(8, fontSize() + +b.dataset.f))); fs(); theme() });
   $$('select[data-s]', p).forEach(x => x.onchange = () => put({[x.dataset.s]: isNaN(x.value) ? x.value : +x.value}));
   $('[data-l=compose]', p).onchange = e => { local.set('compose', e.target.value); layout() };
   $$('[data-w]', p).forEach(b => b.onclick = async () => { const v = b.getAttribute('aria-checked') != 'true'; b.setAttribute('aria-checked', v); if (b.dataset.w == 'vibrate') local.set('vibrate', v); else { await put({[b.dataset.w]: v}); b.setAttribute('aria-checked', S.settings[b.dataset.w]) } });

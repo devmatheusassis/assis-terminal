@@ -6,7 +6,7 @@ XT.preto = {...XT.grafite, background: '#000000'};
 XT.floresta = {...XT.grafite, background: '#0a0f0c', foreground: '#dfe8df', cursor: '#a5cf6b', cursorAccent: '#10190a', selectionBackground: '#a5cf6b50'};
 XT.claro = {background: '#fbfaf7', foreground: '#1f1e1b', cursor: '#a85f00', cursorAccent: '#ffffff', selectionBackground: '#a85f0040', black: '#1f1e1b', red: '#bf3a2b', green: '#2b7a3a', yellow: '#8a6100', blue: '#3c5a74', magenta: '#8a3a9b', cyan: '#0a7268', white: '#66635c', brightBlack: '#77746c', brightRed: '#a32a1c', brightGreen: '#1d642b', brightYellow: '#6f4e00', brightBlue: '#2a455c', brightMagenta: '#702a80', brightCyan: '#045a52', brightWhite: '#1f1e1b'};
 const coarse = matchMedia('(pointer:coarse)'), narrow = matchMedia('(max-width:860px)');
-const fontSize = () => local.get('font', 0) || (narrow.matches ? 12.5 : 14);
+const fontSize = () => local.get('font', 0) || (narrow.matches ? 10.5 : 12);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const enc = new TextEncoder();
 const look = () => { const t = XT[document.documentElement.dataset.theme] || XT.grafite; return {...t, overviewRulerBorder: '#00000000', scrollbarSliderBackground: t.foreground + '30', scrollbarSliderHoverBackground: t.foreground + '50', scrollbarSliderActiveBackground: t.foreground + '70'} };
@@ -17,7 +17,7 @@ class Term {
     this.el = document.createElement('div');
     this.el.className = 'term'; this.el.hidden = true;
     $('#terms').append(this.el);
-    const x = this.x = new Terminal({allowProposedApi: true, fontFamily: 'JBM, "Roboto Mono", "DejaVu Sans Mono", monospace', fontSize: fontSize(), lineHeight: 1.2, scrollback: 8000, cursorBlink: true, cursorStyle: 'bar', cursorWidth: 2,
+    const x = this.x = new Terminal({allowProposedApi: true, fontFamily: 'JBM, "Roboto Mono", "DejaVu Sans Mono", monospace', fontSize: fontSize(), lineHeight: 1, scrollback: 8000, cursorBlink: true, cursorStyle: 'bar', cursorWidth: 2,
       theme: look(), macOptionIsMeta: true, minimumContrastRatio: 3, overviewRuler: {width: coarse.matches ? 6 : 10}, screenReaderMode: false});
     x.loadAddon(this.fit = new FitAddon.FitAddon());
     x.loadAddon(this.search = new SearchAddon.SearchAddon());
@@ -172,7 +172,7 @@ class Term {
     }, {passive: true});
     el.addEventListener('touchmove', e => {
       e.preventDefault();
-      if (pinch && e.touches.length == 2) { const f = Math.round(Math.min(26, Math.max(8, pinch.f * dist(e) / pinch.d)) * 2) / 2; if (f != this.x.options.fontSize) { local.set('font', f); this.x.options.fontSize = f; this.refit() } return }
+      if (pinch && e.touches.length == 2) { const f = Math.round(Math.min(26, Math.max(6, pinch.f * dist(e) / pinch.d)) * 2) / 2; if (f != this.x.options.fontSize) { local.set('font', f); applySizes() } return }
       const n = e.touches[0].clientY; if (!moved && Math.hypot(n - y0, e.touches[0].clientX - x0) < 8) return;
       if (!moved) { moved = true; clearTimeout(hold) }
       const dt = Math.max(1, e.timeStamp - t); v = .7 * (y - n) / dt + .3 * v; scroll(y - n); y = n; t = e.timeStamp;

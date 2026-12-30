@@ -8,7 +8,7 @@ RUN case "$(uname -m)" in x86_64) a=amd64;; aarch64) a=aarch64;; *) exit 1;; esa
     && chmod 755 /usr/bin/ha \
     && ln -s /homeassistant /config
 ENV PYTHONUNBUFFERED=1 LANG=C.UTF-8
-COPY app.py pedidos.py config.yaml /app/
+COPY app.py boasvindas.py pedidos.py config.yaml /app/
 COPY shell /app/shell
 COPY web /app/web
 CMD ["python", "/app/app.py"]
