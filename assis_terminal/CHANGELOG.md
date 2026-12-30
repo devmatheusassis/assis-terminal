@@ -1,3 +1,7 @@
+## 1.5.0
+- New: choose the name drawn on the welcome screen, in **Settings → Name on the welcome screen**. Leave it empty to keep "Home Assistant".
+- Novo: escolha o nome desenhado na tela inicial, em **Ajustes → Nome na tela inicial**. Vazio, continua "Home Assistant".
+
 ## 1.4.0
 - On the phone, touching or scrolling the terminal no longer opens the keyboard. It opens only when you tap the command field.
 - New: press and hold the terminal to paste. You can check and edit the text, then tap **Run**.

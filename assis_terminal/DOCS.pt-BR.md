@@ -13,6 +13,7 @@ Terminal do Home Assistant e cliente SSH, com o resultado de cada comando.
 
 ## No celular
 - **Linha de comando:** escreva, corrija e envie. As sugestões vêm do que você já usou.
+- **Tela inicial:** em **Ajustes**, ligue ou desligue e escolha o nome desenhado ao lado da casinha. Em telas estreitas, um nome longo aparece em texto comum.
 - **Colar:** segure o dedo no terminal ou use a tecla de colar. Confira o texto e toque em **Executar**. Se o navegador não liberar a área de transferência, abre um campo para colar.
 - **Rolar, beliscar, segurar:** histórico, tamanho da letra, e colar ou copiar.
 - **Aa:** tamanho da letra do terminal, dos botões e das telas, guardado em cada aparelho.

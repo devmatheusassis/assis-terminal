@@ -25,7 +25,7 @@ LOCAL = "local"
 log = logging.getLogger("assis_terminal")
 VERSION = re.search(r'version: "(.+?)"', (HERE / "config.yaml").read_text()).group(1) if (HERE / "config.yaml").exists() else "1.0.0"
 
-DEFAULTS = {"lang": "en", "theme": "grafite", "shell": "zsh", "save_output": True, "days": 30, "idle_hours": 24, "welcome": True, "requests": False, "req_user": "", "req_notify": ""}
+DEFAULTS = {"lang": "en", "theme": "grafite", "shell": "zsh", "save_output": True, "days": 30, "idle_hours": 24, "welcome": True, "welcome_name": "", "requests": False, "req_user": "", "req_notify": ""}
 SNIPPETS = [
     ("Verificar configuração", "ha core check", "Home Assistant", False),
     ("Reiniciar o Home Assistant", "ha core restart", "Home Assistant", True),
@@ -321,7 +321,7 @@ class LocalSession(Session):
         d.mkdir(mode=0o700)
         shell = self.store.settings["shell"] if shutil.which(self.store.settings["shell"]) else "bash"
         rc = (HERE / "shell" / f"{shell}rc").read_text().replace("/data/home", str(home)) + "\n" + integration(shell, self.nonce)
-        if self.store.settings["welcome"] and (text := await boasvindas.welcome(self.app["http"], SUPERVISOR, TOKEN, self.cols)):
+        if self.store.settings["welcome"] and (text := await boasvindas.welcome(self.app["http"], SUPERVISOR, TOKEN, self.cols, self.store.settings["welcome_name"])):
             (d / "inicio").write_text(text)
             rc += f"\ncommand cat {d}/inicio\n"
         rc += f"\ncommand rm -rf {d}\n"
@@ -694,7 +694,7 @@ async def save_settings(q):
     rules = {"lang": lambda v: v in idioma.LANGS, "theme": lambda v: v in ("grafite", "preto", "floresta", "claro"), "shell": lambda v: v in ("zsh", "bash"),
              "save_output": lambda v: isinstance(v, bool), "days": lambda v: v in (1, 7, 30, 90),
              "idle_hours": lambda v: v in (1, 6, 24, 168),
-             "welcome": lambda v: isinstance(v, bool), "requests": lambda v: isinstance(v, bool), "req_user": lambda v: isinstance(v, str) and re.fullmatch(r"[a-f0-9]{32}|", v) and (not v or v != q.headers.get("X-Remote-User-Id")),
+             "welcome": lambda v: isinstance(v, bool), "welcome_name": lambda v: isinstance(v, str) and len(v) <= 24 and v.isprintable(), "requests": lambda v: isinstance(v, bool), "req_user": lambda v: isinstance(v, str) and re.fullmatch(r"[a-f0-9]{32}|", v) and (not v or v != q.headers.get("X-Remote-User-Id")),
              "req_notify": lambda v: isinstance(v, str) and re.fullmatch(r"[a-z0-9_]{0,100}", v)}
     for k, v in d.items():
         if k in rules and rules[k](v):

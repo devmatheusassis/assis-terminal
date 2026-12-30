@@ -1,5 +1,5 @@
 name: Assis Terminal
-version: "1.4.0"
+version: "1.5.0"
 slug: assis_terminal
 description: Terminal and SSH client with command history, for phone and desktop
 arch: [amd64, aarch64]
