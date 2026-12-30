@@ -39,6 +39,7 @@ class Term {
       this.opened = true;
       this.x.open(this.el);
       for (const [k, v] of Object.entries({autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'send'})) this.x.textarea.setAttribute(k, v);
+      const ta = this.x.textarea, focus = ta.focus; ta.focus = o => { if (!this.on.quiet(this)) focus.call(ta, o) };
       this.touch();
     }
     this.mine();
@@ -168,7 +169,7 @@ class Term {
       cancelAnimationFrame(raf); clearTimeout(hold);
       if (e.touches.length == 2) { pinch = {d: dist(e), f: fontSize()}; moved = true; return }
       y = y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t = e.timeStamp; v = acc = 0; moved = false;
-      hold = setTimeout(() => { moved = true; buzz(15); this.on.hold(this) }, 520);
+      hold = setTimeout(() => { moved = true; buzz(15); this.on.hold(this, x0, y0) }, 520);
     }, {passive: true});
     el.addEventListener('touchmove', e => {
       e.preventDefault();

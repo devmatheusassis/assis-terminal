@@ -36,7 +36,9 @@ const on = {
     if (V == 'logs' && page.reload) page.reload();
   },
   selfColored: t => t.info.host == 'local' && S.settings.shell == 'zsh',
-  hold: t => textSheet(t),
+  hold: (t, x, y) => holdMenu(t, x, y),
+  // No toque, com a linha de comando ligada, só ela abre o teclado.
+  quiet: t => coarse.matches && composing() && !t.full,
   key(t, e) {
     if (e.type != 'keydown') return true;
     const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -176,7 +178,7 @@ async function exec(cmd, run = true, confirm = false) {
   if (!t) return;
   go('term');
   if ((confirm || t.run || t.full) && !await ask(t.run || t.full ? _('Há algo rodando agora') : _('Executar este comando?'), `${t.run || t.full ? `<p>${_('{0} ainda está ocupado. O texto será enviado para o programa em execução.', esc(t.name))}</p>` : `<p>${_('Em {0}:', esc(t.name))}</p>`}<div class="code">${hl(cmd)}</div>`, run ? _('Executar') : _('Inserir'))) return;
-  t.whenReady(() => { if (!run && composing() && !t.full) { setLine(cmd); $('#cmd').focus() } else { t.put(cmd, run); focusTerm() } });
+  t.whenReady(() => { if (!run && composing() && !t.full) { setLine(cmd); if (!coarse.matches) $('#cmd').focus() } else { t.put(cmd, run); focusTerm() } });
 }
 
 // ---------- teclas e linha de comando ----------
@@ -204,7 +206,7 @@ function key(k) {
   const t = T(); if (!t) return;
   if (k == 'paste') return paste();
   if (k == 'ctrl' || k == 'alt') { mods[k] = !mods[k]; return keys() }
-  if (k == 'mode') { local.set('compose', composing() ? 'nao' : 'sim'); layout(); toast(composing() ? _('Linha de comando ligada') : _('Digitação direta no terminal')); return composing() ? $('#cmd').focus() : t.x.focus() }
+  if (k == 'mode') { local.set('compose', composing() ? 'nao' : 'sim'); layout(); toast(composing() ? _('Linha de comando ligada') : _('Digitação direta no terminal')); if (!composing()) t.x.focus(); else if (!coarse.matches || document.activeElement == t.x.textarea) $('#cmd').focus(); return }
   const line = $('#cmd'), typing = composing() && !t.full;
   if (typing && line.value && k.length == 1 && k != 'c') return insert(k);
   if (typing && line.value && (k == 'left' || k == 'right')) { const p = Math.max(0, line.selectionStart + (k == 'left' ? -1 : 1)); return line.setSelectionRange(p, p) }
@@ -253,23 +255,46 @@ cmd.onkeydown = e => {
 };
 $('#line').onsubmit = e => { e.preventDefault(); submit() };
 $('.send').innerHTML = ic('send', 22); $('.send').onmousedown = e => e.preventDefault();
-async function paste() {
+// direct: veio de segurar o dedo no terminal, então vai para o terminal e não para a linha de comando.
+async function paste(direct) {
+  const t = T(); if (!t) return;
   let v = '';
   try { v = await navigator.clipboard.readText() } catch {}
-  if (v) return pasted(v);
-  const s = sheet(_('Colar'), `<p class="note">${_('Segure o dedo no campo e toque em Colar.')}</p><textarea class="f" rows="7" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${_('Texto para colar')}"></textarea>`, `<button class="b grow" data-i>${_('Inserir')}</button><button class="b pri grow" data-r>${_('Executar')}</button>`, {focus: 'textarea'});
-  const end = run => { const x = $('textarea', s).value; s.close(); if (!x) return; run ? T()?.put(x, true) : pasted(x) };
-  $('[data-i]', s).onclick = () => end(false); $('[data-r]', s).onclick = () => end(true);
+  if (v && (!coarse.matches || t.full)) return pasted(v);
+  if (v && isSecret()) return t.put(v, false);
+  if (v && !direct && composing() && !/\n./.test(v.trim())) return insert(v);
+  const note = t.run ? _('{0} ainda está ocupado. O texto será enviado para o programa em execução.', esc(t.name)) : v ? _('Confira antes de executar.') : _('Segure o dedo no campo e toque em Colar.');
+  const s = sheet(_('Colar'), `<p class="note">${note}</p><textarea class="f" rows="${Math.min(14, Math.max(6, v.split('\n').length))}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${_('Texto para colar')}">${esc(v)}</textarea>`, `<button class="b grow" data-i>${_('Inserir')}</button>${t.full ? '' : `<button class="b pri grow" data-r>${_('Executar')}</button>`}`, {focus: v ? null : 'textarea'});
+  $('[data-i]', s).onclick = () => { const x = $('textarea', s).value; s.close(); if (!x) return; direct ? toTerm(x) : pasted(x) };
+  if (!t.full) $('[data-r]', s).onclick = () => { const x = $('textarea', s).value; s.close(); if (x.trim()) t.put(x, true) };
 }
 async function pasted(v) {
   const t = T(); if (!t) return;
-  if (composing() && !t.full) { insert(v); return cmd.focus() }
+  if (composing() && !t.full) { insert(v); if (!coarse.matches) cmd.focus(); return }
+  toTerm(v);
+}
+async function toTerm(v) {
+  const t = T();
   if (/\n./.test(v.trim()) && !t.x.modes.bracketedPasteMode && !await ask(_('Colar várias linhas?'), `<p>${_('Aqui cada linha será executada assim que for colada.')}</p><div class="code">${hl(v)}</div>`, _('Colar'))) return;
-  t.put(v, false); t.x.focus();
+  t.put(v, false); focusTerm();
+  if (coarse.matches && composing() && !t.full) toast(_('Está no terminal. Toque na seta para executar'));
+}
+// Menu de quem segura o dedo no terminal.
+function holdMenu(t, x, y) {
+  $('.pop')?.remove();
+  const m = document.createElement('div'), out = t.lastOutput(); m.className = 'pop'; m.setAttribute('role', 'menu');
+  m.innerHTML = `${t.state == 'fim' ? '' : `<button role="menuitem" data-p>${ic('paste', 18)}${_('Colar')}</button>`}<button role="menuitem" data-t>${ic('text', 18)}${_('Copiar texto')}</button>${out ? `<button role="menuitem" data-o>${ic('text', 18)}${_('Copiar última saída')}</button>` : ''}`;
+  const off = e => { if (e && m.contains(e.target)) return; m.remove(); removeEventListener('pointerdown', off, true); removeEventListener('keydown', off, true) };
+  if ($('[data-p]', m)) $('[data-p]', m).onclick = () => { off(); paste(true) };
+  $('[data-t]', m).onclick = () => { off(); textSheet(t) }; if (out) $('[data-o]', m).onclick = () => { off(); copy(out, _('Saída copiada')) };
+  m.onmousedown = e => e.preventDefault(); // não mexe no teclado
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x - r.width / 2)) + 'px'; m.style.top = (y - r.height - 18 > 8 ? y - r.height - 18 : Math.min(innerHeight - r.height - 8, y + 26)) + 'px';
+  addEventListener('pointerdown', off, true); addEventListener('keydown', off, true);
 }
 // Colar direto no terminal (Ctrl+V, botão direito) passa pela mesma proteção.
 $('#terms').addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); pasted(e.clipboardData.getData('text/plain')) }, true);
-$('#terms').addEventListener('click', () => { const t = T(); if (t && coarse.matches && composing() && !t.full && t.state != 'fim') cmd.focus({preventScroll: true}) });
 
 // ---------- execuções ----------
 function runItem(r) {
@@ -514,6 +539,7 @@ function vSet() {
 
 // ---------- teclado na tela ----------
 // O painel vive num iframe: a altura coberta pelo teclado só aparece na janela de fora.
+let low = 1e9;
 function keyboard() {
   let kb = 0;
   try {
@@ -523,11 +549,14 @@ function keyboard() {
   if (kb < 60) kb = 0;
   document.documentElement.style.setProperty('--kb', kb + 'px');
   const a = document.activeElement, typing = coarse.matches && V == 'term' && !!a && (a == cmd || a.classList.contains('xterm-helper-textarea'));
+  // Teclado recolhido pelo Android: solta o campo, senão o próximo toque na tela abriria o teclado de novo.
+  const h = innerHeight - kb; low = typing ? Math.min(low, h) : 1e9;
+  clearTimeout(keyboard.t); if (typing && h - low > 120) keyboard.t = setTimeout(() => a.blur(), 250);
   document.body.classList.toggle('typing', typing);
   requestAnimationFrame(() => T()?.refit());
 }
 for (const w of new Set([window, (() => { try { window.parent.document; return window.parent } catch { return window } })()])) { w.visualViewport?.addEventListener('resize', keyboard); w.visualViewport?.addEventListener('scroll', keyboard) }
-addEventListener('resize', keyboard);
+addEventListener('resize', keyboard); addEventListener('orientationchange', () => { low = 1e9 });
 addEventListener('focusin', keyboard); addEventListener('focusout', () => setTimeout(keyboard, 60));
 new ResizeObserver(() => T()?.refit()).observe($('#terms'));
 for (const m of [coarse, narrow]) m.addEventListener('change', () => { layout(); theme() });

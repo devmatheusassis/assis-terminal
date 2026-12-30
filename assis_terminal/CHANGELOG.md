@@ -1,3 +1,9 @@
+## 1.4.0
+- On the phone, touching or scrolling the terminal no longer opens the keyboard. It opens only when you tap the command field.
+- New: press and hold the terminal to paste. You can check and edit the text, then tap **Run**.
+- No celular, tocar ou rolar o terminal não abre mais o teclado. Ele abre só quando você toca no campo de comando.
+- Novo: segure o dedo no terminal para colar. Dá para conferir e corrigir o texto e tocar em **Executar**.
+
 ## 1.3.0
 - New: choose English or Portuguese in **Settings → Idioma / Language**. English is the default.
 - Novo: escolha inglês ou português em **Settings → Idioma / Language**. O padrão é inglês.
