@@ -1,5 +1,5 @@
 name: Assis Terminal
-version: "1.6.1"
+version: "1.6.2"
 slug: assis_terminal
 description: Terminal and SSH client with command history, for phone and desktop
 arch: [amd64, aarch64]
@@ -18,10 +18,10 @@ map:
   - type: homeassistant_config
     read_only: false
     path: /homeassistant
-  - type: addons
+  - type: local_apps
     read_only: false
     path: /addons
-  - type: all_addon_configs
+  - type: all_app_configs
     read_only: false
     path: /addon_configs
   - type: backup

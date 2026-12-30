@@ -1,3 +1,7 @@
+## 1.6.2
+- Updated folder names in the app configuration. Nothing changes in use.
+- Nomes de pastas atualizados na configuração do app. Nada muda no uso.
+
 ## 1.6.1
 - The app now talks to the Supervisor through its own socket, replacing the network access that will be removed.
 - O app agora fala com o Supervisor pelo socket próprio, no lugar do acesso pela rede, que será removido.
