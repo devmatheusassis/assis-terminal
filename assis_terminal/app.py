@@ -4,7 +4,7 @@ from collections import deque
 from pathlib import Path
 
 import asyncssh
-from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
+from aiohttp import ClientSession, ClientTimeout, UnixConnector, WSMsgType, web
 
 import boasvindas
 import idioma
@@ -16,6 +16,8 @@ DATA = Path(os.environ.get("AT_DATA", "/data"))
 DEV = os.environ.get("AT_DEV") == "1"
 TOKEN = os.environ.get("SUPERVISOR_TOKEN", "")
 SUPERVISOR = os.environ.get("AT_SUPERVISOR", "http://supervisor")
+# O Supervisor identifica o app pelo socket. A rede fica só para versões antigas, sem ele.
+SOCKET = "" if "AT_SUPERVISOR" in os.environ else os.environ.get("SUPERVISOR_SOCKET", "")
 LANG = os.environ.get("LANG", "C.UTF-8")
 BUFFER = 600_000      # saída guardada por sessão, para mostrar de novo ao voltar
 OUT_MAX = 200_000     # saída guardada por comando
@@ -825,7 +827,8 @@ async def housekeeping(app):
 
 
 async def life(app):
-    app["http"] = ClientSession(timeout=ClientTimeout(total=30))
+    connector = UnixConnector(path=SOCKET) if SOCKET and os.path.exists(SOCKET) else None
+    app["http"] = ClientSession(connector=connector, timeout=ClientTimeout(total=30))
     task = asyncio.create_task(housekeeping(app))
     await app["requests"].start()
     yield

@@ -1,3 +1,7 @@
+## 1.6.1
+- The app now talks to the Supervisor through its own socket, replacing the network access that will be removed.
+- O app agora fala com o Supervisor pelo socket próprio, no lugar do acesso pela rede, que será removido.
+
 ## 1.6.0
 - New: choose the symbol on the welcome screen, in **Settings → Symbol on the welcome screen**: the Home Assistant house or the Assis logo, drawn in colored blocks.
 - Novo: escolha o símbolo da tela inicial, em **Ajustes → Símbolo da tela inicial**: a casinha do Home Assistant ou a logo Assis, desenhada em blocos coloridos.
