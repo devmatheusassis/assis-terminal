@@ -1,3 +1,7 @@
+## 1.6.0
+- New: choose the symbol on the welcome screen, in **Settings → Symbol on the welcome screen**: the Home Assistant house or the Assis logo, drawn in colored blocks.
+- Novo: escolha o símbolo da tela inicial, em **Ajustes → Símbolo da tela inicial**: a casinha do Home Assistant ou a logo Assis, desenhada em blocos coloridos.
+
 ## 1.5.0
 - New: choose the name drawn on the welcome screen, in **Settings → Name on the welcome screen**. Leave it empty to keep "Home Assistant".
 - Novo: escolha o nome desenhado na tela inicial, em **Ajustes → Nome na tela inicial**. Vazio, continua "Home Assistant".
