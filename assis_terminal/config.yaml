@@ -1,7 +1,7 @@
 name: Assis Terminal
 version: "1.3.0"
 slug: assis_terminal
-description: Terminal e cliente SSH com histórico de execuções, para celular e computador
+description: Terminal and SSH client with command history, for phone and desktop
 arch: [amd64, aarch64]
 startup: application
 boot: auto

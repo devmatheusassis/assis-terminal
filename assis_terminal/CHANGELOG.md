@@ -1,14 +1,16 @@
 ## 1.3.0
-- New: choose English or Portuguese in Settings. English is the default.
-- Novo: escolha inglês ou português em Ajustes (Settings → Language). O padrão é inglês.
+- New: choose English or Portuguese in **Settings → Idioma / Language**. English is the default.
+- Novo: escolha inglês ou português em **Settings → Idioma / Language**. O padrão é inglês.
 
 ## 1.2.0
-- Novo: tamanhos separados para a letra do terminal, os botões e as telas, no botão **Aa** do terminal ou em Ajustes. Cada aparelho guarda o seu.
-- O padrão ficou menor e as linhas mais juntas, para caber mais na tela.
+- New: separate sizes for the terminal font, the buttons and the pages, in the **Aa** button or in Settings. Smaller defaults, so more fits on the screen.
+- New: the Home Assistant session opens with the IP, addresses, versions and disk space. You can turn it off in Settings.
+- Novo: tamanhos separados para a letra do terminal, os botões e as telas, no botão **Aa** ou em Ajustes. O padrão ficou menor, para caber mais na tela.
 - Novo: a sessão do Home Assistant abre com o IP, os endereços, as versões e o espaço em disco. Dá para desligar em Ajustes.
 
 ## 1.1.0
+- New: Remote requests. A Home Assistant user you choose asks to run a command, and you decide in Assis Terminal whether it runs. Off by default.
 - Novo: Pedidos remotos. Um usuário do Home Assistant escolhido por você pede um comando, e você decide no Assis Terminal se ele roda. Vem desligado.
 
 ## 1.0.0
-- Primeira versão.
+- First version. / Primeira versão.

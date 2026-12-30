@@ -1,42 +1,44 @@
 # Assis Terminal
 
-Terminal do Home Assistant e cliente SSH, com o resultado de cada comando.
+[Documentação em português](https://github.com/devmatheusassis/assis-terminal/blob/main/assis_terminal/DOCS.pt-BR.md)
 
-**Language / Idioma:** the app opens in English. Para português, abra **Settings → Idioma / Language → Português**.
+Home Assistant terminal and SSH client, with the result of every command.
 
-## Começar
-1. Inicie o add-on e ligue **Mostrar na barra lateral**.
-2. Abra **Assis Terminal**. O terminal do Home Assistant já aparece pronto.
-3. Em **Conexões**, adicione outros computadores por senha ou chave SSH.
+**Language / Idioma:** the app opens in English. To switch to Portuguese, open **Settings → Idioma / Language → Português**.
 
-## No celular
-- **Linha de comando:** escreva, corrija e envie. As sugestões vêm do que você já usou.
-- **Colar:** se o navegador não liberar a área de transferência, abre um campo para colar.
-- **Rolar, beliscar, segurar:** histórico, tamanho da letra e cópia do texto.
-- **Aa:** tamanho da letra do terminal, dos botões e das telas, guardado em cada aparelho.
+## Getting started
+1. Start the add-on and turn on **Show in sidebar**.
+2. Open **Assis Terminal**. The Home Assistant terminal is ready to use.
+3. In **Connections**, add other computers with a password or an SSH key.
 
-## Resultado dos comandos
-Funciona no terminal local e em servidores com bash ou zsh. Em outros aparelhos o terminal abre normalmente, sem o resultado.
-Um comando que começa com espaço não vai para o histórico.
+## On the phone
+- **Command line:** write, edit and send. Suggestions come from what you have used before.
+- **Paste:** if the browser does not allow clipboard access, a field opens for you to paste into.
+- **Scroll, pinch, press and hold:** history, font size and copying text.
+- **Aa:** size of the terminal font, the buttons and the pages, saved per device.
 
-## Pedidos remotos
-Permite que um assistente ou outra ferramenta peça a execução de um comando, sempre com a sua aprovação. Vem desligado.
+## Command results
+Works in the local terminal and on servers with bash or zsh. On other devices the terminal opens normally, without the result.
+A command that starts with a space is not saved in the history.
 
-1. Crie no Home Assistant um usuário administrador só para quem vai pedir.
-2. Em **Ajustes → Pedidos remotos**, escolha esse usuário, o celular que recebe o aviso e ligue a função.
-3. Quando chegar um pedido, leia o comando inteiro e toque em **Executar** ou **Recusar**.
+## Remote requests
+Lets an assistant or another tool ask to run a command, always with your approval. Off by default.
 
-Cada pedido vale uma vez e expira em 5 minutos. O comando roda por no máximo 15 minutos e fica em **Execuções**. Quem pede não consegue aprovar com o próprio usuário.
-**Atenção:** um comando aprovado tem acesso às pastas e ao Supervisor. Recuse o que não entender. Um administrador do Home Assistant já consegue abrir o terminal; por isso, só dê esse acesso a quem você confia.
+1. In Home Assistant, create an administrator user only for whoever will make requests.
+2. In **Settings → Remote requests**, choose that user and the phone to notify, then turn the feature on.
+3. When a request arrives, read the whole command and tap **Run** or **Decline**.
 
-Para integrar, envie o evento `assis_terminal_pedido` com `id` (16 a 64 dígitos hexadecimais, novo a cada pedido), `comando`, `motivo` e `chave` (chave pública X25519 em base64). O andamento fica em `sensor.assis_terminal_pedido`, e a saída volta no atributo `saida`, cifrada para essa chave (HKDF-SHA256, ChaCha20-Poly1305 e zlib, como em `pedidos.py`).
+Each request is valid once and expires in 5 minutes. The command runs for at most 15 minutes and is kept in **History**. Whoever makes the request cannot approve it with the same user.
+**Warning:** an approved command has access to the folders and to the Supervisor. Decline anything you do not understand. A Home Assistant administrator can already open the terminal, so only give that access to people you trust.
 
-## Segurança
-- O acesso é só pelo Home Assistant e só para administradores.
-- O add-on lê e grava nas pastas de configuração, add-ons, backup, mídia, share e ssl, e controla o Supervisor (nível gerente).
-- Senhas e chaves salvas ficam nos dados do add-on e entram nos backups do Home Assistant. Proteja seus backups com senha, ou deixe a senha em branco para digitá-la a cada conexão.
-- Na primeira conexão com um servidor, confira a identidade mostrada. O add-on avisa se ela mudar.
-- As saídas dos comandos ficam guardadas por 30 dias. Mude isso em **Ajustes**.
+To integrate, fire the `assis_terminal_pedido` event with `id` (16 to 64 hexadecimal digits, new for each request), `comando` (the command), `motivo` (the reason) and `chave` (an X25519 public key in base64). The status is in `sensor.assis_terminal_pedido`, and the output comes back in the `saida` attribute, encrypted for that key (HKDF-SHA256, ChaCha20-Poly1305 and zlib, as in `pedidos.py`).
 
-## Autor
-Desenvolvido por Matheus Henrique de Assis · [LinkedIn](https://www.linkedin.com/in/matheusdeassis)
+## Security
+- Access is only through Home Assistant and only for administrators.
+- The add-on reads and writes the configuration, add-ons, backup, media, share and ssl folders, and controls the Supervisor (manager role).
+- Saved passwords and keys are stored in the add-on data and are included in Home Assistant backups. Protect your backups with a password, or leave the password empty to type it on each connection.
+- When you connect to a server for the first time, check the identity shown. The add-on warns you if it changes.
+- Command output is kept for 30 days. Change this in **Settings**.
+
+## Author
+Developed by Matheus Henrique de Assis · [LinkedIn](https://www.linkedin.com/in/matheusdeassis)

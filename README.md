@@ -1,41 +1,44 @@
 <p align="center"><img src="assis_terminal/logo.png" alt="Assis Terminal" width="260"></p>
 
-Terminal e cliente SSH para o Home Assistant, pensado para o celular e para o computador.
+<p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
 
-- Mostra se cada comando deu certo ou qual erro deu, e quanto tempo levou.
-- Guarda o histórico com a saída, para buscar, copiar e executar de novo.
-- Conecta por SSH em outros computadores da rede, com senha ou chave.
-- Cores no comando enquanto você digita, teclas especiais e botão de colar no celular.
-- As sessões continuam rodando quando a tela apaga ou a conexão cai.
-- Pedidos remotos: um assistente pede um comando, e você aprova ou recusa pelo celular (desligado por padrão).
-- Em inglês ou português: abre em inglês, e o idioma muda em **Settings → Idioma / Language**.
-- Logs do Home Assistant, do Supervisor e dos add-ons, com erros e avisos destacados.
+Terminal and SSH client for Home Assistant, designed for both phone and desktop.
 
-## Instalar
-Clique no botão, confirme a adição do repositório no seu Home Assistant e toque em **Instalar**:
+- Shows whether each command worked or which error it returned, and how long it took.
+- Keeps the history with the output, so you can search, copy and run again.
+- Connects over SSH to other computers on your network, with a password or a key.
+- Colors commands as you type, with special keys and a paste button on the phone.
+- Sessions keep running when the screen turns off or the connection drops.
+- Adjustable sizes for the terminal font, the buttons and the pages, saved per device.
+- Remote requests: an assistant asks to run a command, and you approve or decline it on your phone (off by default).
+- Logs from Home Assistant, the Supervisor and add-ons, with errors and warnings highlighted.
+- Available in English and Portuguese. Change it in **Settings → Idioma / Language**.
 
-[![Abrir o Assis Terminal no meu Home Assistant](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=cfd577f3_assis_terminal&repository_url=https%3A%2F%2Fgithub.com%2Fdevmatheusassis%2Fassis-terminal)
+## Install
+Click the button, confirm adding the repository to your Home Assistant, then tap **Install**:
 
-Depois inicie o app e ligue **Mostrar na barra lateral**.
+[![Open Assis Terminal in my Home Assistant](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=cfd577f3_assis_terminal&repository_url=https%3A%2F%2Fgithub.com%2Fdevmatheusassis%2Fassis-terminal)
+
+Then start the app and turn on **Show in sidebar**.
 
 <details>
-<summary>O botão não abriu? Instale manualmente</summary>
+<summary>The button did not open? Install manually</summary>
 
-1. Abra **Ajustes → Apps → Loja de apps** (em versões antigas, **Add-ons**).
-2. No menu **⋮ → Repositórios**, adicione `https://github.com/devmatheusassis/assis-terminal`.
-3. Procure por **Assis Terminal** e instale.
+1. Open **Settings → Apps → App store** (**Add-ons** in older versions).
+2. In the **⋮ → Repositories** menu, add `https://github.com/devmatheusassis/assis-terminal`.
+3. Look for **Assis Terminal** and install it.
 
-Ou use este botão, que só adiciona o repositório:
+Or use this button, which only adds the repository:
 
-[![Adicionar o repositório ao meu Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fdevmatheusassis%2Fassis-terminal)
+[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fdevmatheusassis%2Fassis-terminal)
 </details>
 
-Precisa do Home Assistant OS, em computador amd64 ou aarch64.
+Requires Home Assistant OS on an amd64 or aarch64 computer.
 
-Uso e segurança: [documentação](assis_terminal/DOCS.md).
+Usage and security: [documentation](assis_terminal/DOCS.md).
 
-## Autor
-Desenvolvido por **Matheus Henrique de Assis** · [LinkedIn](https://www.linkedin.com/in/matheusdeassis)
+## Author
+Developed by **Matheus Henrique de Assis** · [LinkedIn](https://www.linkedin.com/in/matheusdeassis)
 
-## Licença
-[MIT](LICENSE). Os componentes de terceiros seguem as [próprias licenças](assis_terminal/web/vendor/LICENCAS.txt).
+## License
+[MIT](LICENSE). Third-party components follow [their own licenses](assis_terminal/web/vendor/LICENCAS.txt).
