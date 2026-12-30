@@ -1,0 +1,9 @@
+# Shell local do Assis Terminal (bash)
+HISTFILE=/data/home/.bash_history HISTSIZE=20000 HISTFILESIZE=20000
+shopt -s histappend checkwinsize
+eval "$(dircolors -b 2>/dev/null)"
+alias ls='ls --color=auto' ll='ls -lah --color=auto' grep='grep --color=auto' diff='diff --color=auto'
+export LESS=-R EDITOR=nano
+PROMPT_DIRTRIM=2
+PS1='\[\e[1;38;5;215m\]\w\[\e[0m\] \[\e[38;5;114m\]❯\[\e[0m\] '
+[ -r ~/.bashrc_extra ] && . ~/.bashrc_extra

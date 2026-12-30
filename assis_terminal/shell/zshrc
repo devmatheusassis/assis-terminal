@@ -1,0 +1,30 @@
+# Shell local do Assis Terminal
+HISTFILE=/data/home/.zsh_history HISTSIZE=20000 SAVEHIST=20000
+setopt inc_append_history hist_ignore_space hist_ignore_dups hist_reduce_blanks
+# Deixa colar comandos feitos para bash sem surpresas
+setopt interactive_comments no_bang_hist no_nomatch no_beep prompt_subst
+autoload -Uz compinit colors && colors && compinit -u -d /tmp/.zcompdump
+PROMPT_EOL_MARK=''
+eval "$(dircolors -b 2>/dev/null)"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+(( $+commands[ha] )) && [[ -s /tmp/.ha_comp || ! -e /tmp/.ha_comp ]] && { [[ -e /tmp/.ha_comp ]] || ha completion zsh >/tmp/.ha_comp 2>/dev/null; source /tmp/.ha_comp 2>/dev/null; }
+bindkey -e
+bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[F' end-of-line '^[OF' end-of-line '^[[3~' delete-char
+bindkey '^[[1;5C' forward-word '^[[1;5D' backward-word
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search; zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+alias ls='ls --color=auto' ll='ls -lah --color=auto' grep='grep --color=auto' diff='diff --color=auto' ip='ip -color=auto'
+export LESS=-R EDITOR=nano
+PROMPT='%F{215}%B%2~%b%f %(?.%F{114}.%F{203})❯%f '
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=242'
+for f in autosuggestions syntax-highlighting; do
+  source /usr/share/zsh/plugins/zsh-$f/zsh-$f.zsh 2>/dev/null || source /usr/share/zsh-$f/zsh-$f.zsh 2>/dev/null
+done
+typeset -A ZSH_HIGHLIGHT_STYLES
+ZSH_HIGHLIGHT_STYLES+=(command 'fg=114,bold' builtin 'fg=114,bold' alias 'fg=114,bold' function 'fg=114,bold' precommand 'fg=203,bold' reserved-word 'fg=176'
+  unknown-token 'fg=203' single-hyphen-option 'fg=215' double-hyphen-option 'fg=215' single-quoted-argument 'fg=186' double-quoted-argument 'fg=186'
+  dollar-double-quoted-argument 'fg=80' commandseparator 'fg=176' redirection 'fg=176' path 'underline' globbing 'fg=80' comment 'fg=244')
+[[ -r ~/.zshrc_extra ]] && source ~/.zshrc_extra

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<link rel="icon" href="icon.svg">
+<title>Assis Terminal</title>
+<link rel="stylesheet" href="vendor/xterm.css?v=__V__">
+<link rel="stylesheet" href="style.css?v=__V__">
+</head>
+<body>
+<nav id="nav" aria-label="Seções"></nav>
+<main>
+  <section id="v-term" class="view">
+    <div id="tabs" role="tablist" aria-label="Sessões abertas"></div>
+    <div id="strip" hidden></div>
+    <div id="find" hidden></div>
+    <div id="work"><div id="terms"></div><aside id="side" aria-label="Execuções desta sessão"></aside></div>
+    <div id="hints"></div>
+    <div id="keys" role="toolbar" aria-label="Teclas especiais"></div>
+    <form id="line"><div class="ta"><pre id="ink" aria-hidden="true"></pre><textarea id="cmd" rows="1" placeholder="Digite um comando" aria-label="Comando" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></textarea></div><button class="send" aria-label="Executar"></button></form>
+  </section>
+  <section id="v-page" class="view" hidden></section>
+</main>
+<div id="layer"></div>
+<div id="toast" role="status"></div>
+<script src="vendor/xterm.js?v=__V__"></script>
+<script src="vendor/addon-fit.js?v=__V__"></script>
+<script src="vendor/addon-search.js?v=__V__"></script>
+<script src="vendor/addon-unicode11.js?v=__V__"></script>
+<script src="vendor/addon-web-links.js?v=__V__"></script>
+<script src="base.js?v=__V__"></script>
+<script src="term.js?v=__V__"></script>
+<script src="app.js?v=__V__"></script>
+</body>
+</html>
