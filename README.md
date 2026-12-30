@@ -10,7 +10,25 @@ Terminal e cliente SSH para o Home Assistant, pensado para o celular e para o co
 - Logs do Home Assistant, do Supervisor e dos add-ons, com erros e avisos destacados.
 
 ## Instalar
-Em **Ajustes → Add-ons → Loja de add-ons → ⋮ → Repositórios**, adicione o endereço deste repositório e instale o **Assis Terminal**.
+Clique no botão, confirme a adição do repositório no seu Home Assistant e toque em **Instalar**:
+
+[![Abrir o Assis Terminal no meu Home Assistant](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=cfd577f3_assis_terminal&repository_url=https%3A%2F%2Fgithub.com%2Fdevmatheusassis%2Fassis-terminal)
+
+Depois inicie o app e ligue **Mostrar na barra lateral**.
+
+<details>
+<summary>O botão não abriu? Instale manualmente</summary>
+
+1. Abra **Ajustes → Apps → Loja de apps** (em versões antigas, **Add-ons**).
+2. No menu **⋮ → Repositórios**, adicione `https://github.com/devmatheusassis/assis-terminal`.
+3. Procure por **Assis Terminal** e instale.
+
+Ou use este botão, que só adiciona o repositório:
+
+[![Adicionar o repositório ao meu Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fdevmatheusassis%2Fassis-terminal)
+</details>
+
+Precisa do Home Assistant OS, em computador amd64 ou aarch64.
 
 Uso e segurança: [documentação](assis_terminal/DOCS.md).
 
