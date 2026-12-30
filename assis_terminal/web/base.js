@@ -17,9 +17,9 @@ const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" f
 async function api(method, path, body) {
   let r;
   try { r = await fetch('api/' + path, {method, headers: {'X-Assis': '1', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)}) }
-  catch { throw Object.assign(new Error('Sem conexão com o Home Assistant.'), {body: {}}) }
+  catch { throw Object.assign(new Error(_('Sem conexão com o Home Assistant.')), {body: {}}) }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(d.error || (r.status == 401 || r.status == 403 ? 'O acesso expirou. Abra a página de novo.' : 'O terminal não respondeu (erro ' + r.status + ').')), {body: d});
+  if (!r.ok) throw Object.assign(new Error(d.error || (r.status == 401 || r.status == 403 ? _('O acesso expirou. Abra a página de novo.') : _('O terminal não respondeu (erro {0}).', r.status))), {body: d});
   return d;
 }
 
@@ -56,20 +56,20 @@ function hl(src) {
 }
 
 // ---------- resultados ----------
-const CODES = {1: 'Terminou com erro', 126: 'Sem permissão para executar', 127: 'Comando não encontrado', 130: 'Interrompido por você', 137: 'Encerrado à força', 139: 'O programa travou', 143: 'Encerrado', 148: 'Pausado'};
+const CODES = {1: _('Terminou com erro'), 126: _('Sem permissão para executar'), 127: _('Comando não encontrado'), 130: _('Interrompido por você'), 137: _('Encerrado à força'), 139: _('O programa travou'), 143: _('Encerrado'), 148: _('Pausado')};
 function result(r) {
-  if (r.state == 'running' || (!r.state && r.start && !r.end)) return {c: 'run', t: 'Executando'};
-  if (r.state == 'lost') return {c: 'bad', t: 'Sessão encerrada antes do fim'};
-  if (r.code === 0) return {c: 'ok', t: 'Executado com sucesso', s: 'Deu certo'};
-  if (r.code == null) return {c: 'idle', t: 'Terminou sem informar o resultado'};
-  return {c: 'bad', t: CODES[r.code] || 'Terminou com erro', n: `código ${r.code}`};
+  if (r.state == 'running' || (!r.state && r.start && !r.end)) return {c: 'run', t: _('Executando')};
+  if (r.state == 'lost') return {c: 'bad', t: _('Sessão encerrada antes do fim')};
+  if (r.code === 0) return {c: 'ok', t: _('Executado com sucesso'), s: _('Deu certo')};
+  if (r.code == null) return {c: 'idle', t: _('Terminou sem informar o resultado')};
+  return {c: 'bad', t: CODES[r.code] || _('Terminou com erro'), n: _('código {0}', r.code)};
 }
-const dur = s => s < 1 ? Math.max(1, Math.round(s * 1000)) + ' ms' : s < 60 ? s.toFixed(s < 10 ? 1 : 0).replace('.', ',') + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + Math.floor(s % 60) + ' s' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
-const hour = t => new Date(t * 1000).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+const dur = s => s < 1 ? Math.max(1, Math.round(s * 1000)) + ' ms' : s < 60 ? num(s.toFixed(s < 10 ? 1 : 0)) + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + Math.floor(s % 60) + ' s' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
+const hour = t => new Date(t * 1000).toLocaleTimeString(LOCALE, {hour: '2-digit', minute: '2-digit'});
 function day(t) {
   const d = new Date(t * 1000), n = new Date(), k = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
   const diff = Math.round((k(n) - k(d)) / 864e5);
-  return diff == 0 ? 'Hoje' : diff == 1 ? 'Ontem' : d.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
+  return diff == 0 ? _('Hoje') : diff == 1 ? _('Ontem') : d.toLocaleDateString(LOCALE, {weekday: 'long', day: 'numeric', month: 'long'});
 }
 function logLines(text, min = 0, q = '') {
   let lv = 0, n = 0; q = q.toLowerCase();
@@ -94,7 +94,7 @@ const buzz = ms => { if (local.get('vibrate', true)) try { navigator.vibrate?.(m
 function sheet(title, body, foot = '', o = {}) {
   const back = document.createElement('div'), before = document.activeElement;
   back.className = 'back';
-  back.innerHTML = `<div class="sheet ${o.big ? 'big' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button class="ib" data-x aria-label="Fechar">${ic('x')}</button></header><div class="body">${body}</div>${foot && `<footer>${foot}</footer>`}</div>`;
+  back.innerHTML = `<div class="sheet ${o.big ? 'big' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button class="ib" data-x aria-label="${_('Fechar')}">${ic('x')}</button></header><div class="body">${body}</div>${foot && `<footer>${foot}</footer>`}</div>`;
   const close = () => { if (!back.isConnected) return; back.remove(); removeEventListener('keydown', key, true); o.onclose?.(); if (!matchMedia('(pointer:coarse)').matches) before?.focus?.() };
   const key = e => {
     if ($('#layer').lastElementChild != back) return;
@@ -115,18 +115,18 @@ function sheet(title, body, foot = '', o = {}) {
 function ask(title, text, yes, danger) {
   return new Promise(res => {
     let v = false;
-    const s = sheet(title, text, `<button class="b grow" data-n>Cancelar</button><button class="b grow ${danger ? 'dan' : 'pri'}" data-y>${esc(yes)}</button>`, {onclose: () => res(v), focus: '[data-y]'});
+    const s = sheet(title, text, `<button class="b grow" data-n>${_('Cancelar')}</button><button class="b grow ${danger ? 'dan' : 'pri'}" data-y>${esc(yes)}</button>`, {onclose: () => res(v), focus: '[data-y]'});
     $('[data-n]', s).onclick = s.close;
     $('[data-y]', s).onclick = () => { v = true; s.close() };
   });
 }
-async function copy(t, msg = 'Copiado') {
+async function copy(t, msg = _('Copiado')) {
   try { await navigator.clipboard.writeText(t) }
   catch {
     const a = document.createElement('textarea'), f = document.activeElement;
     a.value = t; a.style.cssText = 'position:fixed;opacity:0;top:0'; ($('#layer').lastElementChild || document.body).append(a); a.select();
     const ok = document.execCommand('copy'); a.remove(); f?.focus?.({preventScroll: true});
-    if (!ok) return toast('O navegador não deixou copiar');
+    if (!ok) return toast(_('O navegador não deixou copiar'));
   }
   toast(msg);
 }

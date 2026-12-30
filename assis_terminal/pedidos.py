@@ -6,6 +6,8 @@ quem pode criar eventos conseguiria aprovar o próprio pedido.
 import asyncio, base64, contextlib, hashlib, logging, os, re, signal, time, unicodedata, zlib
 
 from aiohttp import WSMsgType, web
+
+from idioma import tr
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
@@ -60,7 +62,7 @@ class Requests:
     async def publish(self, state, **attrs):
         self.last = (state, attrs)
         with contextlib.suppress(OSError, asyncio.TimeoutError, ValueError):
-            await self.core("POST", f"states/{ENTITY}", {"state": state, "attributes": {"friendly_name": "Assis Terminal: pedido", "icon": "mdi:console-line", "versao": self.version, **attrs}})
+            await self.core("POST", f"states/{ENTITY}", {"state": state, "attributes": {"friendly_name": tr("Assis Terminal: pedido"), "icon": "mdi:console-line", "versao": self.version, **attrs}})
 
     async def notify(self, title, message, clear=False):
         svc = self.store.settings["req_notify"]
@@ -127,11 +129,11 @@ class Requests:
                             try:
                                 await self.receive(d["event"])
                             except (KeyError, TypeError, ValueError, AttributeError) as e:
-                                log.warning("Pedido ignorado: formato inválido (%s)", type(e).__name__)
+                                log.warning(tr("Pedido ignorado: formato inválido (%s)"), type(e).__name__)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                log.warning("Pedidos remotos sem conexão com o Home Assistant: %s", e)
+                log.warning(tr("Pedidos remotos sem conexão com o Home Assistant: %s"), e)
             self.online = False
             await asyncio.sleep(wait)
             wait = min(60, wait * 2)
@@ -140,14 +142,14 @@ class Requests:
     async def receive(self, ev):
         d, user = ev["data"], (ev.get("context") or {}).get("user_id")
         if not self.on or not user or user != self.store.settings["req_user"]:
-            log.warning("Pedido ignorado: usuário não autorizado")
+            log.warning(tr("Pedido ignorado: usuário não autorizado"))
             return
         rid, cmd, key = d["id"], d["comando"], base64.b64decode(d["chave"], validate=True)
         if not re.fullmatch(r"[a-f0-9]{16,64}", rid) or rid in self.used or len(key) != 32:
-            log.warning("Pedido ignorado: identificação inválida ou repetida")
+            log.warning(tr("Pedido ignorado: identificação inválida ou repetida"))
             return
         if self.cur:
-            log.warning("Pedido ignorado: já existe um em andamento")
+            log.warning(tr("Pedido ignorado: já existe um em andamento"))
             return
         self.used = [*self.used[-199:], rid]
         cmd = cmd.replace("\r\n", "\n").strip("\n")
@@ -156,16 +158,16 @@ class Requests:
             return await self.publish("invalido", id=rid)
         self.cur = r = {"id": rid, "cmd": cmd, "why": why, "key": key, "user": user, "who": await self.name(user), "status": "esperando", "until": time.monotonic() + EXPIRES,
                         "sha": hashlib.sha256(cmd.encode()).hexdigest()}
-        log.info("Pedido recebido de %s", r["who"])
+        log.info(tr("Pedido recebido de %s"), r["who"])
         await self.publish("aguardando", id=rid)
         asyncio.create_task(self.expire(r))
         n = cmd.count("\n") + 1
-        await self.notify("Pedido de comando", f"{r['who']} quer executar um comando de {n} linha{'s' if n > 1 else ''}. Toque para ler e decidir.")
+        await self.notify(tr("Pedido de comando"), tr("{0} quer executar um comando de {1} linhas. Toque para ler e decidir." if n > 1 else "{0} quer executar um comando de {1} linha. Toque para ler e decidir.", r["who"], n))
 
     async def name(self, uid):
         with contextlib.suppress(Exception):
             return next(u["name"] for u in await self.users() if u["id"] == uid)
-        return "Usuário autorizado"
+        return tr("Usuário autorizado")
 
     async def users(self):
         async with self.app["http"].ws_connect(self.url.replace("http", "ws", 1) + "/core/websocket", max_msg_size=0) as ws:
@@ -174,7 +176,7 @@ class Requests:
             await ws.receive_json()
             await ws.send_json({"id": 1, "type": "config/auth/list"})
             r = await ws.receive_json()
-        return [{"id": u["id"], "name": u.get("name") or "Sem nome"} for u in r["result"] if u.get("is_active") and not u.get("system_generated")]
+        return [{"id": u["id"], "name": u.get("name") or tr("Sem nome")} for u in r["result"] if u.get("is_active") and not u.get("system_generated")]
 
     async def expire(self, r):
         await asyncio.sleep(EXPIRES)
@@ -191,19 +193,19 @@ class Requests:
         d, r = await q.json(), self.cur
         who = q.headers.get("X-Remote-User-Id")
         if not r or r["id"] != q.match_info["id"] or r["status"] != "esperando" or time.monotonic() >= r["until"]:
-            return web.json_response({"error": "Este pedido não vale mais."}, status=409)
+            return web.json_response({"error": tr("Este pedido não vale mais.")}, status=409)
         if r["user"] == who or (not who and not self.dev):
-            return web.json_response({"error": "Quem fez o pedido não pode decidir. Entre com outro usuário."}, status=403)
+            return web.json_response({"error": tr("Quem fez o pedido não pode decidir. Entre com outro usuário.")}, status=403)
         if d.get("ok") is not True:
             self.cur = None
-            log.info("Pedido recusado")
+            log.info(tr("Pedido recusado"))
             asyncio.create_task(self.finish_notice("recusado", r["id"]))
             return web.json_response({})
         if d.get("sha") != r["sha"]:
-            return web.json_response({"error": "O comando mostrado não é o do pedido. Abra de novo."}, status=409)
+            return web.json_response({"error": tr("O comando mostrado não é o do pedido. Abra de novo.")}, status=409)
         r["status"] = "rodando"
         r["run"] = self.store.db.execute("INSERT INTO runs(sid,host,host_name,cmd,cwd,start,state) VALUES('','pedidos',?,?,?,?,'running')",
-                                         (f"Pedido de {r['who']}", r["cmd"], "/homeassistant", time.time())).lastrowid
+                                         (tr("Pedido de {0}", r["who"]), r["cmd"], "/homeassistant", time.time())).lastrowid
         self.store.d["request"] = {"id": r["id"]}
         self.store.save()
         self.job = asyncio.create_task(self.execute(r))
@@ -214,7 +216,7 @@ class Requests:
         await self.notify("", "", clear=True)
 
     async def execute(self, r):
-        log.info("Pedido aprovado, executando")
+        log.info(tr("Pedido aprovado, executando"))
         begin, code, out, note = time.time(), None, bytearray(), ""
         await self.finish_notice("executando", r["id"])
         home = str(self.store.path.parent / "home")
@@ -233,19 +235,19 @@ class Requests:
             try:
                 await asyncio.wait_for(read(), TIMEOUT)
             except asyncio.TimeoutError:
-                note = f"\n(interrompido: passou de {TIMEOUT // 60} minutos)"
+                note = "\n" + tr("(interrompido: passou de {0} minutos)", TIMEOUT // 60)
                 self.kill()
                 await p.wait()
             code = p.returncode if p.returncode >= 0 else 128 - p.returncode
         except OSError as e:
-            code, note = 126, f"Não foi possível executar: {e}"
+            code, note = 126, tr("Não foi possível executar: {0}", e)
         text = (self.plain(bytes(out)) + note).strip()
         self.store.db.execute("UPDATE runs SET end=?, code=?, state='done', output=? WHERE id=?", (time.time(), code, text if self.store.settings["save_output"] else None, r["run"]))
         self.store.d.pop("request", None)
         self.store.save()
         self.cur = self.proc = None
         await self.publish("concluido", id=r["id"], codigo=code, duracao=round(time.time() - begin, 1), saida=seal(r["key"], r["id"], text))
-        log.info("Pedido concluído com código %s", code)
+        log.info(tr("Pedido concluído com código %s"), code)
 
     def kill(self):
         if self.proc and self.proc.returncode is None:
@@ -262,7 +264,7 @@ def routes(app, req):
             users = await req.users()
             services = next((s["services"] for s in await req.core("GET", "services") if s["domain"] == "notify"), {})
         except Exception:
-            return web.json_response({"error": "Não consegui ler os usuários do Home Assistant."}, status=502)
+            return web.json_response({"error": tr("Não consegui ler os usuários do Home Assistant.")}, status=502)
         me = q.headers.get("X-Remote-User-Id")
         return web.json_response({"users": [u for u in users if u["id"] != me], "notify": sorted((s for s in services if s not in ("send_message", "persistent_notification")), key=lambda s: (not s.startswith("mobile_app"), s))})
 

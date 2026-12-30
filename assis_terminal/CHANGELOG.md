@@ -1,3 +1,7 @@
+## 1.3.0
+- New: choose English or Portuguese in Settings. English is the default.
+- Novo: escolha inglês ou português em Ajustes (Settings → Language). O padrão é inglês.
+
 ## 1.2.0
 - Novo: tamanhos separados para a letra do terminal, os botões e as telas, no botão **Aa** do terminal ou em Ajustes. Cada aparelho guarda o seu.
 - O padrão ficou menor e as linhas mais juntas, para caber mais na tela.

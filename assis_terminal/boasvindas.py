@@ -1,6 +1,8 @@
 """Tela de abertura do terminal local: endereço, versões e espaço livre."""
 import asyncio
 
+from idioma import tr
+
 HOUSE = r"""       ▄██▄
      ▄██████▄
    ▄████▀▀████▄
@@ -35,14 +37,14 @@ def render(info, core, net, host, cols):
             rows.append((f"IP ({clean(i.get('interface'))})", ", ".join(ips)))
     name, port = clean(info.get("hostname") or "homeassistant"), core.get("port") or 8123
     scheme = "https" if core.get("ssl") else "http"
-    rows.append(("Endereço", f"{scheme}://{name}.local:{port}"))
-    rows.append(("Observador", f"http://{name}.local:4357"))
-    for label, v in (("Core", info.get("homeassistant")), ("Supervisor", info.get("supervisor")), ("Sistema", info.get("operating_system") or info.get("hassos"))):
+    rows.append((tr("Endereço"), f"{scheme}://{name}.local:{port}"))
+    rows.append((tr("Observador"), f"http://{name}.local:4357"))
+    for label, v in (("Core", info.get("homeassistant")), ("Supervisor", info.get("supervisor")), (tr("Sistema"), info.get("operating_system") or info.get("hassos"))):
         if v:
             new = label == "Core" and core.get("update_available") and core.get("version_latest")
-            rows.append((label, clean(v) + (f"  {WARN}nova: {clean(new)}{OFF}" if new else "")))
+            rows.append((label, clean(v) + (f"  {WARN}{tr('nova: {0}', clean(new))}{OFF}" if new else "")))
     if host.get("disk_total"):
-        rows.append(("Disco", f"{host.get('disk_free') or 0:.0f} GB livres de {host['disk_total']:.0f} GB"))
+        rows.append((tr("Disco"), tr("{0} GB livres de {1} GB", round(host.get("disk_free") or 0), round(host["disk_total"]))))
     out = [""]
     if cols >= 64:
         out += [f"{BLUE}{h:<20}{OFF}{BOLD}{n}{OFF}" for h, n in zip(HOUSE, NAME + [""])]

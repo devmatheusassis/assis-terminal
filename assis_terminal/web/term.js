@@ -48,7 +48,7 @@ class Term {
   follow(c, r) { this.guest = true; if (c && (c != this.x.cols || r != this.x.rows)) this.x.resize(c, r) }
   refit() { if (this.guest) return; if (this.opened && !this.el.hidden && this.el.clientHeight > 20) try { this.fit.fit() } catch {} }
   size() { if (!this.guest && this.opened && !this.el.hidden && this.ws?.readyState == 1) this.ws.send(JSON.stringify({t: 'size', cols: this.x.cols, rows: this.x.rows})) }
-  raw(b) { if (this.ws?.readyState == 1) this.ws.send(b); else if (this.state != 'fim') toast('Sem conexão. Tentando voltar…') }
+  raw(b) { if (this.ws?.readyState == 1) this.ws.send(b); else if (this.state != 'fim') toast(_('Sem conexão. Tentando voltar…')) }
   send(s) { if (s) this.raw(enc.encode(s)) }
   // Texto inteiro, como se fosse colado. Várias linhas viram um comando só quando o shell aceita.
   put(text, run) {
@@ -79,7 +79,7 @@ class Term {
     ws.onclose = e => {
       if (ws != this.ws || this.dead) return;
       this.muted = true;
-      if (e.code == 4001 || e.code == 4004) { this.state = 'fim'; if (e.code == 4004) this.why = 'O terminal foi reiniciado.' }
+      if (e.code == 4001 || e.code == 4004) { this.state = 'fim'; if (e.code == 4004) this.why = _('O terminal foi reiniciado.') }
       if (this.state != 'fim') { this.state = 'voltando'; this.timer = setTimeout(() => this.connect(), Math.min(8000, 400 * 2 ** this.tries++)) }
       this.on.change(this);
     };
@@ -178,7 +178,7 @@ class Term {
       const dt = Math.max(1, e.timeStamp - t); v = .7 * (y - n) / dt + .3 * v; scroll(y - n); y = n; t = e.timeStamp;
     }, {passive: false});
     el.addEventListener('touchend', e => {
-      clearTimeout(hold); if (pinch) { if (!e.touches.length) { pinch = null; toast('Letra ' + String(fontSize()).replace('.', ',')) } return }
+      clearTimeout(hold); if (pinch) { if (!e.touches.length) { pinch = null; toast(_('Letra {0}', num(fontSize()))) } return }
       if (!moved) return; e.preventDefault(); if (e.timeStamp - t > 60) return;
       let last = performance.now(); const fly = now => { const dt = now - last; last = now; scroll(v * dt); v *= .995 ** dt; if (Math.abs(v) > .03) raf = requestAnimationFrame(fly) }; raf = requestAnimationFrame(fly);
     }, {passive: false});

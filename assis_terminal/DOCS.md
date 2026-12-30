@@ -2,6 +2,8 @@
 
 Terminal do Home Assistant e cliente SSH, com o resultado de cada comando.
 
+**Language / Idioma:** the app opens in English. Para português, abra **Settings → Idioma / Language → Português**.
+
 ## Começar
 1. Inicie o add-on e ligue **Mostrar na barra lateral**.
 2. Abra **Assis Terminal**. O terminal do Home Assistant já aparece pronto.
