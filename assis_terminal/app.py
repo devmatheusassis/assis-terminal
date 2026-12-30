@@ -6,6 +6,8 @@ from pathlib import Path
 import asyncssh
 from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
 
+import pedidos
+
 HERE = Path(__file__).parent
 DATA = Path(os.environ.get("AT_DATA", "/data"))
 DEV = os.environ.get("AT_DEV") == "1"
@@ -20,7 +22,7 @@ LOCAL = "local"
 log = logging.getLogger("assis_terminal")
 VERSION = re.search(r'version: "(.+?)"', (HERE / "config.yaml").read_text()).group(1) if (HERE / "config.yaml").exists() else "1.0.0"
 
-DEFAULTS = {"theme": "grafite", "shell": "zsh", "save_output": True, "days": 30, "idle_hours": 24}
+DEFAULTS = {"theme": "grafite", "shell": "zsh", "save_output": True, "days": 30, "idle_hours": 24, "requests": False, "req_user": "", "req_notify": ""}
 SNIPPETS = [
     ("Verificar configuração", "ha core check", "Home Assistant", False),
     ("Reiniciar o Home Assistant", "ha core restart", "Home Assistant", True),
@@ -684,12 +686,17 @@ async def save_settings(q):
     d, s = await q.json(), q.app["store"]
     rules = {"theme": lambda v: v in ("grafite", "preto", "floresta", "claro"), "shell": lambda v: v in ("zsh", "bash"),
              "save_output": lambda v: isinstance(v, bool), "days": lambda v: v in (1, 7, 30, 90),
-             "idle_hours": lambda v: v in (1, 6, 24, 168)}
+             "idle_hours": lambda v: v in (1, 6, 24, 168),
+             "requests": lambda v: isinstance(v, bool), "req_user": lambda v: isinstance(v, str) and re.fullmatch(r"[a-f0-9]{32}|", v) and (not v or v != q.headers.get("X-Remote-User-Id")),
+             "req_notify": lambda v: isinstance(v, str) and re.fullmatch(r"[a-z0-9_]{0,100}", v)}
     for k, v in d.items():
         if k in rules and rules[k](v):
             s.settings[k] = v
+    if not s.settings["req_user"]:
+        s.settings["requests"] = False
     s.save()
     s.prune()
+    q.app["requests"].apply()
     return web.json_response(s.settings)
 
 
@@ -720,6 +727,9 @@ async def one_run(q):
         return bad("Execução não encontrada.", 404)
     d = dict(row)
     if d["state"] == "running":
+        cur = q.app["requests"].cur
+        if cur and cur.get("run") == d["id"]:
+            d["output"] = plain(bytes(cur.get("out", b"")))
         for s in q.app["sessions"].values():
             if s.run and s.run["id"] == d["id"]:
                 d["output"] = "(programa de tela cheia)" if s.run["full"] else plain(b"".join(s.run["out"]))
@@ -809,7 +819,9 @@ async def housekeeping(app):
 async def life(app):
     app["http"] = ClientSession(timeout=ClientTimeout(total=30))
     task = asyncio.create_task(housekeeping(app))
+    await app["requests"].start()
     yield
+    await app["requests"].stop()
     task.cancel()
     for s in list(app["sessions"].values()):
         for ws in list(s.clients):
@@ -823,6 +835,8 @@ async def life(app):
 def make():
     app = web.Application(middlewares=[guard], client_max_size=2_000_000)
     app["store"], app["sessions"] = Store(), {}
+    app["requests"] = pedidos.Requests(app, SUPERVISOR, TOKEN, VERSION, plain, DEV)
+    pedidos.routes(app, app["requests"])
     app.add_routes(r)
     app.router.add_static("/", HERE / "web")
     app.cleanup_ctx.append(life)

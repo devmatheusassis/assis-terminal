@@ -7,6 +7,7 @@ Terminal e cliente SSH para o Home Assistant, pensado para o celular e para o co
 - Conecta por SSH em outros computadores da rede, com senha ou chave.
 - Cores no comando enquanto você digita, teclas especiais e botão de colar no celular.
 - As sessões continuam rodando quando a tela apaga ou a conexão cai.
+- Pedidos remotos: um assistente pede um comando, e você aprova ou recusa pelo celular (desligado por padrão).
 - Logs do Home Assistant, do Supervisor e dos add-ons, com erros e avisos destacados.
 
 ## Instalar

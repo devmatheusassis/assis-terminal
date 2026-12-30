@@ -16,6 +16,18 @@ Terminal do Home Assistant e cliente SSH, com o resultado de cada comando.
 Funciona no terminal local e em servidores com bash ou zsh. Em outros aparelhos o terminal abre normalmente, sem o resultado.
 Um comando que começa com espaço não vai para o histórico.
 
+## Pedidos remotos
+Permite que um assistente ou outra ferramenta peça a execução de um comando, sempre com a sua aprovação. Vem desligado.
+
+1. Crie no Home Assistant um usuário administrador só para quem vai pedir.
+2. Em **Ajustes → Pedidos remotos**, escolha esse usuário, o celular que recebe o aviso e ligue a função.
+3. Quando chegar um pedido, leia o comando inteiro e toque em **Executar** ou **Recusar**.
+
+Cada pedido vale uma vez e expira em 5 minutos. O comando roda por no máximo 15 minutos e fica em **Execuções**. Quem pede não consegue aprovar com o próprio usuário.
+**Atenção:** um comando aprovado tem acesso às pastas e ao Supervisor. Recuse o que não entender. Um administrador do Home Assistant já consegue abrir o terminal; por isso, só dê esse acesso a quem você confia.
+
+Para integrar, envie o evento `assis_terminal_pedido` com `id` (16 a 64 dígitos hexadecimais, novo a cada pedido), `comando`, `motivo` e `chave` (chave pública X25519 em base64). O andamento fica em `sensor.assis_terminal_pedido`, e a saída volta no atributo `saida`, cifrada para essa chave (HKDF-SHA256, ChaCha20-Poly1305 e zlib, como em `pedidos.py`).
+
 ## Segurança
 - O acesso é só pelo Home Assistant e só para administradores.
 - O add-on lê e grava nas pastas de configuração, add-ons, backup, mídia, share e ssl, e controla o Supervisor (nível gerente).

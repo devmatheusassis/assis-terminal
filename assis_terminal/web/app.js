@@ -2,6 +2,7 @@
 let S = {hosts: [], snippets: [], settings: {}, sessions: []}, V = 'term', cur = null, mods = {ctrl: false, alt: false}, recent = [], page = {};
 const terms = new Map(), COLORS = ['#f5a623', '#8fd694', '#6fd0c5', '#d59ae0', '#ff8f7f', '#e3d27a', '#b9b6ae'];
 const NAV = [['term', 'term', 'Terminal'], ['conn', 'plug', 'Conexões'], ['logs', 'list', 'Execuções'], ['cmds', 'bolt', 'Comandos'], ['set', 'gear', 'Ajustes']];
+let asking = null;
 const T = () => terms.get(cur);
 const composing = () => { const m = local.get('compose', 'auto'); return m == 'auto' ? coarse.matches : m == 'sim' };
 const fail = e => toast(e.message);
@@ -295,7 +296,7 @@ function vLogs(kind = 'exec') {
   kind == 'exec' ? logsExec($('#lg')) : logsSys($('#lg'));
 }
 function logsExec(el) {
-  const f = {status: '', q: '', host: ''}, hosts = [['local', 'Home Assistant'], ...S.hosts.map(h => [h.id, h.name])];
+  const f = {status: '', q: '', host: ''}, hosts = [['local', 'Home Assistant'], ...(S.settings.requests ? [['pedidos', 'Pedidos remotos']] : []), ...S.hosts.map(h => [h.id, h.name])];
   el.innerHTML = `<div style="display:flex;gap:8px;margin-top:10px"><input type="search" placeholder="Buscar comando" aria-label="Buscar comando">${hosts.length > 1 ? `<select aria-label="Conexão" style="width:auto;max-width:42%"><option value="">Todas</option>${hosts.map(h => `<option value="${h[0]}">${esc(h[1])}</option>`).join('')}</select>` : ''}</div>
     <div class="chips">${[['', 'Todos'], ['ok', 'Deu certo'], ['erro', 'Com erro'], ['rodando', 'Rodando']].map(([k, t]) => `<button class="chip ${k ? '' : 'on'}" data-s="${k}">${t}</button>`).join('')}</div><div id="rl"></div>`;
   const out = $('#rl', el); let last = '', n = 0;
@@ -401,6 +402,61 @@ function cmdSheet(c) {
   if (c?.id) $('[data-del]', s).onclick = async () => { if (!await ask('Excluir este comando?', `<div class="code">${hl(c.cmd)}</div>`, 'Excluir', true)) return; try { await api('DELETE', 'snippets/' + c.id); S.snippets = S.snippets.filter(x => x.id != c.id); s.close(); vCmds() } catch (e) { fail(e) } };
 }
 
+// ---------- pedidos remotos ----------
+async function checkRequest() {
+  if (!S.settings.requests || document.hidden) return;
+  const d = await api('GET', 'request').catch(() => null), r = d?.request;
+  if (asking && (!r || r.id != asking.id || r.status != 'esperando')) { const a = asking; asking = null; a.sheet.close(); if (!r && !a.done) toast('O pedido expirou') }
+  if (r?.status == 'esperando' && !asking) requestSheet(r);
+  if (asking && r) { asking.left = r.left; asking.tick() }
+}
+function requestSheet(r) {
+  const n = r.cmd.split('\n').length, me = asking = {id: r.id, left: r.left, done: false};
+  const s = me.sheet = sheet('Pedido de comando', `<div class="res run"><span class="ico" style="animation:none">${ic('idle', 26)}</span><div><b>${esc(r.who)} quer executar</b><small data-left></small></div></div>
+    ${r.why ? `<p class="lab">Motivo informado</p><p>${esc(r.why)}</p>` : ''}<p class="lab">Comando completo, ${n} linha${n > 1 ? 's' : ''}</p><pre class="code" tabindex="0" style="max-height:44vh">${hl(r.cmd)}</pre><p class="note" data-hint></p><p class="err" role="alert"></p>`,
+    '<button class="b dan grow" data-no>Recusar</button><button class="b pri grow" data-ok disabled>Executar</button>', {big: true, onclose: () => { if (asking == me) { me.done = true; later(me) } }});
+  const code = $('pre', s), ok = $('[data-ok]', s), read = () => { if (code.scrollTop + code.clientHeight >= code.scrollHeight - 8) { ok.disabled = false; $('[data-hint]', s).textContent = 'Só execute se entender e esperar este pedido.' } };
+  $('[data-hint]', s).textContent = 'Role até o fim do comando para poder executar.';
+  code.onscroll = read; setTimeout(read, 700); // evita aprovar com um toque que já estava a caminho
+  me.tick = () => { $('[data-left]', s).textContent = `Expira em ${Math.floor(me.left / 60)}:${String(me.left % 60).padStart(2, '0')}` }; me.tick();
+  const send = async yes => {
+    ok.disabled = $('[data-no]', s).disabled = true;
+    try {
+      const d = await api('POST', 'request/' + r.id, {ok: yes, sha: r.sha});
+      me.done = true; asking = null; s.close(); yes ? watchRun(d.run, r.id) : toast('Pedido recusado');
+    } catch (e) { $('.err', s).textContent = e.message; $('[data-no]', s).disabled = false; read() }
+  };
+  ok.onclick = () => send(true); $('[data-no]', s).onclick = () => send(false);
+  buzz([40, 60, 40]);
+}
+// Fechar sem decidir não recusa: o pedido volta a aparecer ao abrir de novo ou pelo aviso no topo.
+function later(me) { const b = document.createElement('button'); b.className = 'b pri pend'; b.textContent = 'Há um pedido esperando'; b.onclick = () => { b.remove(); if (asking == me) asking = null; checkRequest() }; document.body.append(b); me.sheet.close = () => b.remove(); me.tick = () => {} }
+async function watchRun(run, id) {
+  toast('Executando o pedido…');
+  for (let i = 0; i < 900; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    const r = await api('GET', 'runs/' + run).catch(() => null);
+    if (r && r.state != 'running') { if (V == 'logs') page.reload?.(); return runSheet(run) }
+  }
+}
+async function requestSettings(el) {
+  const s = S.settings, o = await api('GET', 'request/options').catch(e => ({error: e.message}));
+  if (!el.isConnected) return;
+  if (o.error) return el.innerHTML = `<div class="set"><div class="tx"><b>Indisponível agora</b><small>${esc(o.error)}</small></div></div>`;
+  const opt = (l, v, none) => `<option value="">${none}</option>` + l.map(([a, b]) => `<option value="${esc(a)}" ${a == v ? 'selected' : ''}>${esc(b)}</option>`).join('');
+  el.innerHTML = `<div class="set"><div class="tx"><b>Quem pode pedir</b><small>Use um usuário só para isso. Ele não consegue aprovar</small></div><select data-q="req_user" aria-label="Quem pode pedir">${opt(o.users.map(u => [u.id, u.name]), s.req_user, 'Ninguém')}</select></div>
+    <div class="set"><div class="tx"><b>Avisar em</b><small>O toque no aviso abre o pedido aqui</small></div><select data-q="req_notify" aria-label="Avisar em">${opt(o.notify.map(n => [n, n.replace(/^mobile_app_/, '').replace(/_/g, ' ')]), s.req_notify, 'Sem aviso')}</select></div>
+    <div class="set"><div class="tx"><b>Receber pedidos</b><small>Nada roda sem o seu toque em Executar</small></div><button class="sw" role="switch" aria-label="Receber pedidos" aria-checked="${s.requests}"></button></div>`;
+  $$('select', el).forEach(x => x.onchange = async () => { await put({[x.dataset.q]: x.value}); requestSettings(el) });
+  $('.sw', el).onclick = async () => {
+    if (!S.settings.requests) {
+      if (!S.settings.req_user) return toast('Escolha antes quem pode pedir');
+      if (!await ask('Receber pedidos remotos?', '<p>O usuário escolhido poderá pedir comandos que mexem na configuração, nos apps e nos backups. Cada um só roda se você ler e tocar em Executar.</p>', 'Ligar')) return;
+    }
+    await put({requests: !S.settings.requests}); requestSettings(el);
+  };
+}
+
 // ---------- ajustes ----------
 function theme() {
   document.documentElement.dataset.theme = S.settings.theme || 'grafite';
@@ -417,8 +473,10 @@ function vSet() {
     <div class="sec">Terminal do Home Assistant</div><div>${row('Shell', 'O zsh colore enquanto você digita e sugere o que já usou. Vale para novas sessões', sel('shell', s.shell, [['zsh', 'zsh'], ['bash', 'bash']]))}${row('Encerrar sessões paradas', 'Sem uso e sem comando rodando', sel('idle_hours', s.idle_hours, [[1, '1 hora'], [6, '6 horas'], [24, '1 dia'], [168, '7 dias']]))}</div>
     <div class="sec">Histórico de execuções</div><div>${row('Guardar a saída', 'Desligado, fica só o comando e o resultado', sw('save_output', s.save_output, 'Guardar a saída'))}${row('Manter por', 'Até 5.000 execuções', sel('days', s.days, [[1, '1 dia'], [7, '7 dias'], [30, '30 dias'], [90, '90 dias']]))}${row('Apagar tudo', 'Remove os comandos e as saídas guardadas', '<button class="b dan" data-wipe>Apagar</button>')}</div>
     <p class="note" style="margin:14px 4px">Comece o comando com um espaço para ele não ir para o histórico, por exemplo quando tiver uma senha.</p>
+    <div class="sec">Pedidos remotos</div><div id="rq"></div>
     <div class="sec">Atalhos no computador</div><p class="note" style="margin:0 4px">Ctrl+C copia quando há texto selecionado e interrompe quando não há. Ctrl+V cola. Ctrl+Shift+F busca.</p>
     <p class="note" style="margin:22px 4px">Assis Terminal ${esc(S.version)}</p></div>`;
+  requestSettings($('#rq', p));
   const fs = () => { $('[data-fs]', p).textContent = String(fontSize()).replace('.', ',') }; fs();
   $$('.themes button', p).forEach(b => b.onclick = async () => { await put({theme: b.dataset.theme}); theme(); vSet() });
   $$('[data-f]', p).forEach(b => b.onclick = () => { local.set('font', Math.min(26, Math.max(8, fontSize() + +b.dataset.f))); fs(); theme() });
@@ -447,10 +505,11 @@ addEventListener('resize', keyboard);
 addEventListener('focusin', keyboard); addEventListener('focusout', () => setTimeout(keyboard, 60));
 new ResizeObserver(() => T()?.refit()).observe($('#terms'));
 for (const m of [coarse, narrow]) m.addEventListener('change', () => { layout(); theme() });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { for (const t of terms.values()) t.wake(); sync() } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { for (const t of terms.values()) t.wake(); sync().then(checkRequest) } });
 for (const ev of ['pointerdown', 'keydown', 'focus']) addEventListener(ev, () => { const t = T(); if (t?.guest) t.mine() }, true);
 addEventListener('online', () => { for (const t of terms.values()) t.wake() });
 setInterval(() => { if (T()?.run) strip() }, 500);
+setInterval(checkRequest, 3000);
 setInterval(() => { if (V == 'term') $('#line').classList.toggle('secret', isSecret()) }, 250);
 
 // Sessões abertas em outro aparelho aparecem aqui também.
@@ -466,6 +525,6 @@ async function sync() {
   await Promise.race([Promise.all([document.fonts.load('14px JBM'), document.fonts.load('700 14px JBM')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   for (const i of S.sessions) add(i);
   api('GET', 'runs').then(l => { recent = [...new Set(l.map(r => r.cmd).filter(Boolean))] }).catch(() => {});
-  const last = local.get('last'); draw();
+  const last = local.get('last'); draw(); checkRequest();
   if (terms.size) pick(terms.has(last) ? last : [...terms.keys()].at(-1)); else connect('local');
 })();

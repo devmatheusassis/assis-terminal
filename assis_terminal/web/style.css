@@ -157,6 +157,8 @@ label.fl{display:block;margin-bottom:14px}label.fl>span{display:block;font-size:
 #toast{position:fixed;left:50%;top:104px;transform:translate(-50%,-14px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-weight:500;opacity:0;pointer-events:none;transition:.18s;z-index:40;max-width:calc(100% - 32px);width:max-content}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
+.pend{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:15;box-shadow:0 6px 24px #0008}
+
 @media (max-width:1180px){#side{display:none}}
 @media (max-width:860px){
  body{flex-direction:column}
