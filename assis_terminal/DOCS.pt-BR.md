@@ -14,7 +14,8 @@ Terminal do Home Assistant e cliente SSH, com o resultado de cada comando.
 ## No celular
 - **Linha de comando:** escreva, corrija e envie. As sugestões vêm do que você já usou.
 - **Tela inicial:** em **Ajustes**, ligue ou desligue e escolha o símbolo e o nome desenhado ao lado dele. Em telas estreitas, um nome longo aparece em texto comum.
-- **Colar:** segure o dedo no terminal ou use a tecla de colar. Confira o texto e toque em **Executar**. Se o navegador não liberar a área de transferência, abre um campo para colar.
+- **Colar:** use a tecla de colar ou segure o dedo no terminal. O texto vai para o campo de comando; confira e toque na seta para executar. Se o navegador ou o app não liberar a área de transferência, segure o dedo no campo de comando e toque em **Colar**.
+- **Copiar saída:** copia só o que o último comando escreveu. Se ele ainda estiver rodando, copia o que já apareceu.
 - **Rolar, beliscar, segurar:** histórico, tamanho da letra, e colar ou copiar.
 - **Aa:** tamanho da letra do terminal, dos botões e das telas, guardado em cada aparelho.
 

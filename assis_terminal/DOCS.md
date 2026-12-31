@@ -14,7 +14,8 @@ Home Assistant terminal and SSH client, with the result of every command.
 ## On the phone
 - **Command line:** write, edit and send. Suggestions come from what you have used before.
 - **Welcome screen:** in **Settings**, turn it on or off and choose the symbol and the name drawn next to it. On narrow screens, a long name appears as plain text.
-- **Paste:** press and hold the terminal, or use the paste key. Check the text and tap **Run**. If the browser does not allow clipboard access, a field opens for you to paste into.
+- **Paste:** use the paste key, or press and hold the terminal. The text goes to the command field; check it and tap the arrow to run. If the browser or app does not allow clipboard access, press and hold the command field and tap **Paste**.
+- **Copy output:** copies only what the last command wrote. If it is still running, copies what it has written so far.
 - **Scroll, pinch, press and hold:** history, font size, and pasting or copying.
 - **Aa:** size of the terminal font, the buttons and the pages, saved per device.
 

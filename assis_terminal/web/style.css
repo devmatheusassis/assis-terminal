@@ -81,6 +81,7 @@ main{flex:1;min-width:0;min-height:0;display:flex}
 #keys button:active{background:var(--up)}#keys .on{background:var(--acc)!important;color:var(--accink)}
 #keys .paste{color:var(--acc);font-weight:600}
 #line{display:none;gap:8px;align-items:flex-end;padding:0 8px 8px;background:var(--bg);flex:none}
+.touch #strip .out{display:none}#strip .out{min-height:34px;padding:0 12px;gap:6px}
 .touch #keys,.compose #line{display:flex}.fullscreen-app #line,.fullscreen-app #hints{display:none}
 .compose:not(.touch) #line{padding-top:8px}
 .ta{position:relative;flex:1;min-width:0;border-radius:14px;background:var(--card);border:1px solid var(--line)}

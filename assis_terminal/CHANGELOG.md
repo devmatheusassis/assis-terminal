@@ -1,3 +1,9 @@
+## 1.7.0
+- **Paste** now puts the text straight into the command field, without the extra box.
+- New: **Copy output** button, next to **Paste** on the phone and at the top of the terminal on the computer.
+- **Colar** agora põe o texto direto no campo de comando, sem a caixa extra.
+- Novo: botão **Copiar saída**, ao lado de **Colar** no celular e no topo do terminal no computador.
+
 ## 1.6.2
 - Updated folder names in the app configuration. Nothing changes in use.
 - Nomes de pastas atualizados na configuração do app. Nada muda no uso.

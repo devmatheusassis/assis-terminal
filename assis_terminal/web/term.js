@@ -150,7 +150,8 @@ class Term {
     return out.replace(/\s+$/, '');
   }
   all() { return this.text(0, 1e9) }
-  lastOutput() { const s = this.span; return s && !s.a?.isDisposed && !s.b.isDisposed ? this.text(s.a.line, s.b.line) : '' }
+  // Com um comando rodando, vale o que ele já escreveu.
+  lastOutput() { if (this.full) return ''; if (this.cur && this.out && !this.out.isDisposed) return this.text(this.out.line, 1e9); const s = this.span; return s && !s.a?.isDisposed && !s.b.isDisposed ? this.text(s.a.line, s.b.line) : '' }
   lineNow() { const b = this.x.buffer.active; return b.getLine(b.baseY + b.cursorY)?.translateToString(true) || '' }
   get full() { return this.x.buffer.active.type == 'alternate' }
   style() { this.x.options.theme = look(); this.x.options.fontSize = fontSize(); this.refit() }

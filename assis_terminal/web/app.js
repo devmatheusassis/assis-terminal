@@ -87,7 +87,7 @@ function strip() {
   if (t.state == 'fim') { c = 'bad'; i = 'bad'; b = _('Sessão encerrada'); s = t.why || ''; extra = `<button class="b" data-re style="min-height:34px">${_('Abrir de novo')}</button>` }
   else if (t.state != 'aberta') { c = 'run'; i = 'run'; b = t.state == 'voltando' ? _('Reconectando…') : _('Conectando…'); s = _('A sessão continua rodando no servidor') }
   else if (t.run) { c = 'run'; i = 'run'; b = _('Rodando há {0}', dur(Math.max(1, Math.floor(Date.now() / 1000 - t.run.start))).replace(/[.,]0/, '')); s = t.run.cmd || _('Comando oculto'); extra = `<button class="stop" data-stop>${_('Parar')}</button>` }
-  else if (t.last) { const r = result(t.last); c = r.c; i = r.c; b = r.t + (r.n ? `, ${r.n}` : ''); s = `${dur(t.last.dur)} · ${t.last.cmd || _('Comando oculto')}` }
+  else if (t.last) { const r = result(t.last); c = r.c; i = r.c; b = r.t + (r.n ? `, ${r.n}` : ''); s = `${dur(t.last.dur)} · ${t.last.cmd || _('Comando oculto')}`; extra = `<button class="b out" data-cp>${ic('text', 16)}${_('Copiar saída')}</button>` }
   else { b = _('Pronto'); s = t.info.tracked ? t.info.cwd : _('Este servidor não informa o resultado dos comandos'); if (!t.ready) s = '' }
   const sig = c + b + s + extra + t.id; if (el.sig == sig) return; el.sig = sig;
   el.className = c;
@@ -98,6 +98,7 @@ function strip() {
     $('.st', el).onclick = () => { const x = T(), id = x?.run?.id || x?.last?.id; if (id) runSheet(id) };
     $('[data-f]', el).onclick = () => find($('#find').hidden);
     $('[data-x]', el).onclick = () => textSheet(T());
+    if ($('[data-cp]', el)) $('[data-cp]', el).onclick = copyOut;
     if ($('[data-stop]', el)) $('[data-stop]', el).onclick = () => T().send('\x03');
     if ($('[data-re]', el)) $('[data-re]', el).onclick = () => { const x = T(), h = x.info.host; x.destroy(); terms.delete(x.id); cur = null; connect(h) };
   }
@@ -182,7 +183,7 @@ async function exec(cmd, run = true, confirm = false) {
 }
 
 // ---------- teclas e linha de comando ----------
-const KEYS = [['paste', `${ic('paste', 18)}${_('Colar')}`, _('Colar')], ['tab', 'Tab'], ['ctrl', 'Ctrl'], ['up', ic('up'), _('Para cima')], ['down', ic('down'), _('Para baixo')], ['left', ic('left'), _('Para a esquerda')], ['right', ic('right'), _('Para a direita')], ['c', 'Ctrl C', _('Interromper')], ['esc', 'Esc'], ['alt', 'Alt'], ['/', '/'], ['-', '-'], ['|', '|'], ['~', '~'], ['home', 'Home'], ['end', 'End'], ['pgup', 'PgUp'], ['pgdn', 'PgDn'], ['mode', ic('kb'), _('Alternar linha de comando')]];
+const KEYS = [['paste', `${ic('paste', 18)}${_('Colar')}`, _('Colar')], ['copy', `${ic('text', 18)}${_('Copiar saída')}`, _('Copiar a saída do último comando')], ['tab', 'Tab'], ['ctrl', 'Ctrl'], ['up', ic('up'), _('Para cima')], ['down', ic('down'), _('Para baixo')], ['left', ic('left'), _('Para a esquerda')], ['right', ic('right'), _('Para a direita')], ['c', 'Ctrl C', _('Interromper')], ['esc', 'Esc'], ['alt', 'Alt'], ['/', '/'], ['-', '-'], ['|', '|'], ['~', '~'], ['home', 'Home'], ['end', 'End'], ['pgup', 'PgUp'], ['pgdn', 'PgDn'], ['mode', ic('kb'), _('Alternar linha de comando')]];
 const SEQ = {tab: '\t', esc: '\x1b', up: 'A', down: 'B', right: 'C', left: 'D', home: 'H', end: 'F', pgup: '\x1b[5~', pgdn: '\x1b[6~', c: '\x03'};
 function keys() {
   const el = $('#keys');
@@ -205,6 +206,7 @@ function keys() {
 function key(k) {
   const t = T(); if (!t) return;
   if (k == 'paste') return paste();
+  if (k == 'copy') return copyOut();
   if (k == 'ctrl' || k == 'alt') { mods[k] = !mods[k]; return keys() }
   if (k == 'mode') { local.set('compose', composing() ? 'nao' : 'sim'); layout(); toast(composing() ? _('Linha de comando ligada') : _('Digitação direta no terminal')); if (!composing()) t.x.focus(); else if (!coarse.matches || document.activeElement == t.x.textarea) $('#cmd').focus(); return }
   const line = $('#cmd'), typing = composing() && !t.full;
@@ -255,38 +257,40 @@ cmd.onkeydown = e => {
 };
 $('#line').onsubmit = e => { e.preventDefault(); submit() };
 $('.send').innerHTML = ic('send', 22); $('.send').onmousedown = e => e.preventDefault();
-// direct: veio de segurar o dedo no terminal, então vai para o terminal e não para a linha de comando.
-async function paste(direct) {
+// Texto copiado, ou null se o navegador não deixar ler. Dentro de apps quem lê é o próprio app, se ele oferecer.
+async function clip() {
+  try { const c = window.top.AssisClipboard; if (c) return await c.read() } catch {}
+  try { return await navigator.clipboard.readText() } catch { return null }
+}
+async function paste() {
   const t = T(); if (!t) return;
-  let v = '';
-  try { v = await navigator.clipboard.readText() } catch {}
-  if (v && (!coarse.matches || t.full)) return pasted(v);
-  if (v && isSecret()) return t.put(v, false);
-  if (v && !direct && composing() && !/\n./.test(v.trim())) return insert(v);
-  const note = t.run ? _('{0} ainda está ocupado. O texto será enviado para o programa em execução.', esc(t.name)) : v ? _('Confira antes de executar.') : _('Segure o dedo no campo e toque em Colar.');
-  const s = sheet(_('Colar'), `<p class="note">${note}</p><textarea class="f" rows="${Math.min(14, Math.max(6, v.split('\n').length))}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${_('Texto para colar')}">${esc(v)}</textarea>`, `<button class="b grow" data-i>${_('Inserir')}</button>${t.full ? '' : `<button class="b pri grow" data-r>${_('Executar')}</button>`}`, {focus: v ? null : 'textarea'});
-  $('[data-i]', s).onclick = () => { const x = $('textarea', s).value; s.close(); if (!x) return; direct ? toTerm(x) : pasted(x) };
-  if (!t.full) $('[data-r]', s).onclick = () => { const x = $('textarea', s).value; s.close(); if (x.trim()) t.put(x, true) };
+  const v = await clip(), line = composing() && !t.full;
+  if (v) return line && isSecret() ? t.put(v, false) : pasted(v);
+  if (v === '') return toast(_('Não há texto copiado'));
+  if (line) { cmd.focus({preventScroll: true}); return toast(_('Segure o dedo no campo de comando e toque em Colar')) }
+  const s = sheet(_('Colar'), `<p class="note">${_('Segure o dedo no campo e toque em Colar.')}</p><textarea class="f" rows="6" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${_('Texto para colar')}"></textarea>`, `<button class="b pri grow" data-i>${_('Inserir')}</button>`, {focus: 'textarea'});
+  $('[data-i]', s).onclick = () => { const x = $('textarea', s).value; s.close(); if (x) pasted(x) };
 }
 async function pasted(v) {
   const t = T(); if (!t) return;
-  if (composing() && !t.full) { insert(v); if (!coarse.matches) cmd.focus(); return }
-  toTerm(v);
-}
-async function toTerm(v) {
-  const t = T();
+  if (composing() && !t.full) { insert(v.replace(/[\r\n]+$/, '')); cmd.scrollTop = cmd.scrollHeight; if (!coarse.matches) cmd.focus(); return }
   if (/\n./.test(v.trim()) && !t.x.modes.bracketedPasteMode && !await ask(_('Colar várias linhas?'), `<p>${_('Aqui cada linha será executada assim que for colada.')}</p><div class="code">${hl(v)}</div>`, _('Colar'))) return;
-  t.put(v, false); focusTerm();
-  if (coarse.matches && composing() && !t.full) toast(_('Está no terminal. Toque na seta para executar'));
+  t.put(v, false); t.x.focus();
+}
+async function copyOut() {
+  const t = T(); if (!t) return;
+  let o = t.lastOutput(); const r = t.run || t.last;
+  if (!o && r?.id) try { o = (await api('GET', 'runs/' + r.id)).output } catch {}
+  o ? copy(o, _('Saída copiada')) : toast(t.info.tracked ? _('Ainda não há saída para copiar') : _('Este servidor não informa o resultado dos comandos'));
 }
 // Menu de quem segura o dedo no terminal.
 function holdMenu(t, x, y) {
   $('.pop')?.remove();
-  const m = document.createElement('div'), out = t.lastOutput(); m.className = 'pop'; m.setAttribute('role', 'menu');
-  m.innerHTML = `${t.state == 'fim' ? '' : `<button role="menuitem" data-p>${ic('paste', 18)}${_('Colar')}</button>`}<button role="menuitem" data-t>${ic('text', 18)}${_('Copiar texto')}</button>${out ? `<button role="menuitem" data-o>${ic('text', 18)}${_('Copiar última saída')}</button>` : ''}`;
+  const m = document.createElement('div'), out = t.run || t.last; m.className = 'pop'; m.setAttribute('role', 'menu');
+  m.innerHTML = `${t.state == 'fim' ? '' : `<button role="menuitem" data-p>${ic('paste', 18)}${_('Colar')}</button>`}${out ? `<button role="menuitem" data-o>${ic('text', 18)}${_('Copiar saída')}</button>` : ''}<button role="menuitem" data-t>${ic('text', 18)}${_('Escolher trecho')}</button>`;
   const off = e => { if (e && m.contains(e.target)) return; m.remove(); removeEventListener('pointerdown', off, true); removeEventListener('keydown', off, true) };
-  if ($('[data-p]', m)) $('[data-p]', m).onclick = () => { off(); paste(true) };
-  $('[data-t]', m).onclick = () => { off(); textSheet(t) }; if (out) $('[data-o]', m).onclick = () => { off(); copy(out, _('Saída copiada')) };
+  if ($('[data-p]', m)) $('[data-p]', m).onclick = () => { off(); paste() };
+  $('[data-t]', m).onclick = () => { off(); textSheet(t) }; if (out) $('[data-o]', m).onclick = () => { off(); copyOut() };
   m.onmousedown = e => e.preventDefault(); // não mexe no teclado
   document.body.append(m);
   const r = m.getBoundingClientRect();
